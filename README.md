@@ -60,6 +60,13 @@ For required constructor arguments, providers, routes, themes or mock data, use 
 
 Rendering executes project code with your local permissions. Only render trusted projects; this is not a sandbox. No cloud or telemetry is included. The test engine can differ from a real mobile device, especially fonts, platform views, native plugins, safe areas, application state and animations. Declared app fonts and available Flutter SDK Material fonts are loaded for previews; exact device fonts may differ. Discovery is heuristic. A complex widget may require a fixture. See [security](SECURITY.md).
 
+## Troubleshooting
+
+- **The agent does not find the skill:** restart the agent or run the install command with `-a codex`, `-a claude-code`, or the relevant supported agent selected explicitly.
+- **Flutter is unavailable:** install the Flutter SDK and ensure `flutter --version` works from the agent's shell. The skill's `doctor` command reports missing prerequisites.
+- **The widget needs dependencies:** ask the agent to create an isolated preview fixture that supplies its theme, providers and mock state.
+- **The screenshot is not visible:** use the PNG path returned by the CLI and open it with an image-reading tool. Never infer visual quality from a successful command alone.
+
 ## Contributors
 
 For development only, clone the repository and run `npm run lint`, `npm test`, and `npm run test:flutter` with Flutter installed. The latter creates real screenshots; set LENS_ARTIFACT_DIR to retain artifacts. [GitHub Actions](https://github.com/mullermnm/flutter-lens/actions) records CI when available.
