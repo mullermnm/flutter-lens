@@ -1,6 +1,6 @@
 {
   "name": "flutter-lens-dev",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "description": "Give AI coding agents eyes for Flutter UI: local headless screenshot renderer, skill and MCP.",
   "type": "module",
   "license": "MIT",
@@ -24,10 +24,11 @@
   "scripts": {
     "test": "node --test test/unit.test.mjs",
     "test:flutter": "node --test test/flutter.test.mjs",
-    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs && node --check skills/flutter-lens/scripts/swiftui.mjs && node --check scripts/check-release.mjs",
+    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs && node --check skills/flutter-lens/scripts/swiftui.mjs && node --check scripts/check-release.mjs && node --check skills/flutter-lens/scripts/compose.mjs",
     "test:swiftui": "node --test test/swiftui.test.mjs",
     "check:release": "node scripts/check-release.mjs",
-    "prepack": "npm run lint && npm run check:release"
+    "prepack": "npm run lint && npm run check:release",
+    "test:compose": "node --test test/compose.test.mjs"
   },
   "repository": {
     "type": "git",

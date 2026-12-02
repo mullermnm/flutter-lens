@@ -6,7 +6,7 @@ Goal: one local PNG contract for different UI frameworks, no synthetic screensho
 | --- | --- | --- |
 | Flutter | flutter test + RepaintBoundary | Linux real-render CI passed |
 | SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental implementation; actual macOS verification pending |
-| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Research; no adapter yet |
+| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental implementation; integration verification pending |
 | React Native | Investigate supported offscreen native renderers | Research; no adapter yet |
 
 ## SwiftUI prototype
@@ -19,6 +19,16 @@ node /path/to/flutter-lens/bin/lens.mjs render --framework swiftui --trusted --f
 ```
 The MCP render_screen tool accepts framework: swiftui, fixture and optional sources. Output shares the Flutter image contract. The SwiftUI backend compiles a temporary executable with swiftc, invokes ImageRenderer and cleans it up. The CI job exercises actual PNG production. An example is in examples/swiftui/Preview.swift.
 
+## Compose prototype
+
+Requires Linux/macOS, Java 17, Android SDK 34, and a project configured for Paparazzi. The example pins Paparazzi 1.3.4, Gradle 8.7, AGP 8.3.2 and Kotlin 1.9.24; compatibility with newer versions is not verified. A dedicated test uses Paparazzi's SnapshotHandler to write a fresh PNG to FLUTTER_LENS_PNG, using the supplied width, height, pixel ratio and theme environment variables. No golden baseline is recorded. The normal Gradle unit test task is run with a precise class filter. The wrapper is preferred; the example can use Gradle 8.7 on PATH. See examples/compose/app/src/test/java/example/lens/LensPreviewTest.kt.
+
+```sh
+node bin/lens.mjs render --root examples/compose --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.lens.LensPreviewTest --pixel-ratio 1
+```
+
+MCP uses framework: compose, gradleTask and testClass. Native Compose setup is explicitly experimental; Windows and automatic discovery are not supported. Paparazzi reference: https://github.com/cashapp/paparazzi.
+
 ## Next
 
-Paparazzi can render Android/Compose via layoutlib without an emulator (https://github.com/cashapp/paparazzi). Build a reproducible version-pinned Android fixture and CI, then integrate an explicit test target without overwriting existing golden baselines. React Native's general native view tree is platform-bound; do not pretend browser rendering or Skia-only canvases are equivalent. Require verified offscreen rendering before exposing either as supported.
+React Native's general native view tree is platform-bound; do not pretend browser rendering or Skia-only canvases are equivalent. Require verified offscreen rendering before exposing either as supported.

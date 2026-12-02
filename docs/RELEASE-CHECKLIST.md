@@ -18,3 +18,9 @@
 - [ ] Collect opt-in feedback and report retention without invented metrics
 
 No broad promotion or stable claims until real-render verification. The GitHub source preview can be used by developers willing to test an alpha. To start CI manually use the Verify workflow's Run workflow button (repository maintainer access required).
+
+## Experimental backends (not Flutter stable release gates)
+
+- [ ] Real macOS SwiftUI fixture integration passes and PNG inspected
+- [ ] Real Linux Compose/Paparazzi fixture integration passes and PNG inspected
+- [ ] React Native offscreen feasibility established with actual rendered native view

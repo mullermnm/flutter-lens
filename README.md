@@ -6,7 +6,7 @@ Render actual Flutter UI to PNGs, without opening a phone, emulator or browser. 
 
 [![Verify](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **Developer preview — alpha.3.** Real Flutter rendering, MCP PNG responses and skill installation passed in [Linux CI](https://github.com/mullermnm/flutter-lens/actions/runs/46934380249). Cross-platform and real agent-client verification remain release gates. Do not rely on this as your only native-device test.
+> **Developer preview — alpha.4.** Real Flutter rendering, MCP PNG responses and skill installation passed in [Linux CI](https://github.com/mullermnm/flutter-lens/actions/runs/46934380249). Cross-platform and real agent-client verification remain release gates. Do not rely on this as your only native-device test.
 
 ## Install — one command
 
@@ -73,6 +73,6 @@ For development only, clone the repository and run `npm run lint`, `npm test`, a
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). The implementation is inside the skill's scripts directory, with thin root CLI and module entry points. Contributions to font handling, fixture coverage, cross-platform support and real agent integration are welcome.
 
-Flutter is the first verified backend on Linux. A separate experimental SwiftUI/macOS adapter is in development; it is not iOS simulation. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). npm and MCP Registry publication remain pending.
+Flutter is the first verified backend on Linux. Experimental SwiftUI/macOS and Android Compose/Paparazzi adapters are in development, with separate real-render integration jobs. Neither has been verified yet; macOS SwiftUI is not iOS simulation. React Native is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). npm and MCP Registry publication remain pending.
 
 [MIT License](LICENSE)

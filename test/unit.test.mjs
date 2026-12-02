@@ -69,3 +69,21 @@ test('MCP trust requires explicit workspace configuration',()=>{
  const child=spawnSync(process.execPath,['bin/mcp.mjs','--trusted-workspace'],{cwd:new URL('..',import.meta.url),input:'',encoding:'utf8',timeout:10000,env:{...process.env,FLUTTER_LENS_ROOT:'',FLUTTER_LENS_TRUSTED:''}});
  assert.notEqual(child.status,0);assert.match(child.stderr,/Explicit --root/);
 });
+
+test('Compose uses explicit test target, fresh temporary PNG and viewport environment',async t=>{
+ const root=await setup(t);
+ const {renderCompose}=await import('../skills/flutter-lens/scripts/compose.mjs');
+ const {render:universalRender}=await import('../src/index.mjs');
+ const args={framework:'compose',root,trusted:true,gradleTask:':app:testDebugUnitTest',testClass:'example.LensPreviewTest',width:100,height:100,pixelRatio:1};
+ await assert.rejects(renderCompose({...args,gradleTask:':app:recordPaparazziDebug'},{platform:'linux'}),/unit-test task/);
+ await assert.rejects(renderCompose({...args,testClass:'*'},{platform:'linux'}),/fully qualified/);
+ await assert.rejects(renderCompose({...args,trusted:false},{platform:'linux'}),/trusted/);
+ let output;
+ const result=await universalRender(args,{platform:'linux',runner:async(cmd,argv,opts)=>{
+   assert.equal(cmd,'gradle');assert.ok(argv.includes('--tests'));assert.equal(opts.env.FLUTTER_LENS_WIDTH,'100');
+   output=opts.env.FLUTTER_LENS_PNG;const fake=Buffer.from(png);fake.writeUInt32BE(100,16);fake.writeUInt32BE(100,20);await writeFile(output,fake);
+ }});
+ assert.equal(result.framework,'compose');assert.deepEqual(result.dimensions,{width:100,height:100});
+ await assert.rejects(readFile(output),/ENOENT/);
+ await assert.rejects(renderCompose(args,{platform:'linux',runner:async()=>{}}),/did not write/);
+});

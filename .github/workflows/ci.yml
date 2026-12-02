@@ -113,3 +113,28 @@ jobs:
             *.tgz
             server.json
           if-no-files-found: error
+
+  compose-experimental:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - run: npm run test:compose
+        env:
+          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compose-experimental-render
+          path: render-artifacts/compose-preview.png
+          if-no-files-found: error

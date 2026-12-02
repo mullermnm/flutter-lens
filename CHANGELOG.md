@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.4 (unpublished candidate)
+
+- Experimental Android Compose/Paparazzi adapter using explicit fixture test, temporary PNG and validated viewport.
+- Pinned example Gradle project and dedicated Linux integration job.
+- Registry/package metadata synchronized; Flutter release still gated on verified CI and real agent review.
+
 ## 0.1.0-alpha.3 (unpublished candidate)
 
 - Canonical workspace paths and independent platform CI.

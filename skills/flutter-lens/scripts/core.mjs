@@ -28,12 +28,12 @@ export function checkPng(buffer){
   if(!width||!height||width*height>12000000)throw new Error('Invalid PNG dimensions.');
   return {width,height};
 }
-export function run(command,args,{cwd,timeout=120000}={}){
+export function run(command,args,{cwd,timeout=120000,env=process.env}={}){
   return new Promise((resolve,reject)=>{
     let out='',err='',timedOut=false;
     const win=process.platform==='win32'&&command==='flutter';
     if(win&&args.some(a=>!/^[-a-zA-Z0-9_./]+$/.test(a)))return reject(new Error('Unsafe Windows command argument.'));
-    const child=spawn(win?'cmd.exe':command,win?['/d','/s','/c','flutter '+args.join(' ')]:args,{cwd,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});
+    const child=spawn(win?'cmd.exe':command,win?['/d','/s','/c','flutter '+args.join(' ')]:args,{cwd,env,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});
     child.stdout.on('data',x=>{out=(out+x).slice(-24000)});child.stderr.on('data',x=>{err=(err+x).slice(-24000)});
     const timer=setTimeout(()=>{timedOut=true;try{if(process.platform==='win32')child.kill();else process.kill(-child.pid,'SIGKILL');}catch{}},timeout);
     child.once('error',e=>{clearTimeout(timer);reject(new Error(command+': '+e.message));});

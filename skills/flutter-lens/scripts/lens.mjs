@@ -5,10 +5,10 @@ import path from 'node:path';
 import os from 'node:os';
 import {render,discover,frameworks} from './index.mjs';
 import {devices,projectRoot,run} from './core.mjs';
-const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift';
+const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift\nflutter-lens render --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.LensPreviewTest';
 try{
  const [command,...args]=process.argv.slice(2);if(!command||command==='--help'||command==='help'){console.log(usage);process.exit(0);}
- const {values:v}=parseArgs({args,options:{framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
+ const {values:v}=parseArgs({args,options:{framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},'gradle-task':{type:'string'},'test-class':{type:'string'},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
  if(command==='frameworks')console.log(JSON.stringify(frameworks,null,2));
  else if(command==='doctor'){
   if(v.framework!=='flutter')throw new Error('doctor currently checks Flutter prerequisites; for SwiftUI use xcrun swiftc --version on macOS.');
@@ -21,7 +21,7 @@ try{
  else if(command==='devices')console.log(JSON.stringify(devices,null,2));
  else if(command==='render'){
   const n=k=>v[k]===undefined?undefined:Number(v[k]);
-  const {image,...info}=await render({...v,sources:v.source,width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file']});
+  const {image,...info}=await render({...v,sources:v.source,gradleTask:v['gradle-task'],testClass:v['test-class'],width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file']});
   const output=v.out??path.join(await mkdtemp(path.join(os.tmpdir(),'flutter-lens-')),'preview.png');
   await writeFile(output,image,{flag:'wx'});console.log(JSON.stringify({...info,path:path.resolve(output)},null,2));
  }else throw new Error('Unknown command.\n'+usage);

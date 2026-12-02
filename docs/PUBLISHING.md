@@ -1,16 +1,16 @@
 # Maintainer release guide
 
-Current candidate: flutter-lens-dev@0.1.0-alpha.3 (proposed registry identifier; confirm name availability and publisher ownership before publication).
+Current candidate: flutter-lens-dev@0.1.0-alpha.4 (proposed registry identifier; confirm name availability and publisher ownership before publication).
 
 ## Gate
 
-Pass all Flutter release checks (unit matrix, real Flutter render, skill installation, packed package smoke). Inspect real images and run the actual Codex/Claude client test. SwiftUI is experimental; do not market it as iOS support. Review the exact commit and npm tarball. Do not publish an unverified stable version.
+Pass all Flutter release checks (unit matrix, real Flutter render, skill installation, packed package smoke). Inspect real images and run the actual Codex/Claude client test. SwiftUI and Compose are experimental; do not market them as verified native support. Review the exact commit and npm tarball. Do not publish an unverified stable version.
 
 ## npm
 
 On a maintainer machine, authenticate with npm login and confirm npm whoami. Enable account 2FA and complete any interactive prompts. Check npm view flutter-lens-dev name version (404 may mean not published, but does not reserve the name). If the name belongs to someone else, choose a scoped package you own and update package.json, its matching executable name, server.json and docs before publishing.
 
-Download the npm-release-candidate artifact from the successful Verify workflow, extract it and inspect the tarball. Run npm publish ./flutter-lens-dev-0.1.0-alpha.3.tgz --access public --tag next only after verifying the release checklist. Alternatively use npm pack from the reviewed repository revision. Do not publish from an old artifact. Verify with npm view flutter-lens-dev@0.1.0-alpha.3 and test a fresh npx installation. Keep the prerelease on next, not latest. Never share npm credentials or tokens in issues, chats or source. Future releases can use npm trusted publishing via GitHub OIDC after configuring the exact authorized workflow and ownership.
+Download the npm-release-candidate artifact from the successful Verify workflow, extract it and inspect the tarball. Run npm publish ./flutter-lens-dev-0.1.0-alpha.4.tgz --access public --tag next only after verifying the release checklist. Alternatively use npm pack from the reviewed repository revision. Do not publish from an old artifact. Verify with npm view flutter-lens-dev@0.1.0-alpha.4 and test a fresh npx installation. Keep the prerelease on next, not latest. Never share npm credentials or tokens in issues, chats or source. Future releases can use npm trusted publishing via GitHub OIDC after configuring the exact authorized workflow and ownership.
 
 ## MCP Registry
 

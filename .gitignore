@@ -5,3 +5,6 @@ render-artifacts/
 *.png
 *.tgz
 examples/basic/pubspec.lock
+
+.gradle/
+local.properties
