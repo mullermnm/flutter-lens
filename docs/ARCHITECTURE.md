@@ -9,4 +9,4 @@ Future adapters must honor the same contract, use explicit workspace authorizati
 The canonical implementation is in skills/flutter-lens/scripts. Root bin and src modules delegate to it. Installing the skill copies the executable runtime with the instructions, without requiring package resolution or a separate checkout. The MCP server remains optional. CI tests the copied skill outside the repository and, when Flutter is available, verifies actual PNG output through both CLI and MCP.
 
 
-The adapter registry now exposes framework capability metadata and validates renderer image results. An experimental SwiftUI adapter compiles explicit macOS-compatible fixtures and uses SwiftUI ImageRenderer. Android and React Native are not implemented. See [universal rendering](UNIVERSAL-RENDERING.md).
+The adapter registry now exposes framework capability metadata and validates renderer image results. An experimental SwiftUI adapter compiles explicit macOS-compatible fixtures and uses SwiftUI ImageRenderer. Android Compose has an experimental explicit Paparazzi fixture adapter; React Native is not implemented. See [universal rendering](UNIVERSAL-RENDERING.md).

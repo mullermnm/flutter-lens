@@ -1,0 +1,102 @@
+name: Publish verified prerelease
+on:
+  workflow_dispatch:
+    inputs:
+      verify_run_id:
+        description: "Verify run ID for this exact main commit (release-package must pass)"
+        required: true
+        type: string
+      mode:
+        description: "First release: registry-only after owner publishes npm; future: both via npm trusted publishing"
+        required: true
+        type: choice
+        options: [registry-only, npm-and-registry]
+        default: registry-only
+      agent_and_visual_review:
+        description: "Maintainer confirms actual Codex/Claude visual review and release checklist"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+concurrency:
+  group: public-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'mullermnm/flutter-lens' && inputs.agent_and_visual_review
+    runs-on: ubuntu-latest
+    environment: public-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Verify CI provenance and Flutter release gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.verify_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/verify-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" > "$RUNNER_TEMP/verify-jobs.json"
+          jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/ci.yml" and .status == "completed" and (.event == "push" or .event == "workflow_dispatch")' "$RUNNER_TEMP/verify-run.json"
+          for job in 'unit (ubuntu-latest)' 'unit (windows-latest)' 'unit (macos-latest)' 'flutter-render' 'install-skill' 'release-package'; do
+            jq -e --arg job "$job" 'any(.jobs[]; .name == $job and .conclusion == "success")' "$RUNNER_TEMP/verify-jobs.json"
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-release-candidate
+          path: candidate
+          run-id: ${{ inputs.verify_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify packaged release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:release
+          cmp server.json candidate/server.json
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="$(node -p "require('./package.json').version")"
+          [[ "$VERSION" =~ -alpha\.[0-9]+$ ]]
+          PACKAGE="candidate/$NAME-$VERSION.tgz"
+          test -s "$PACKAGE"
+          tar -xOf "$PACKAGE" package/package.json > "$RUNNER_TEMP/packed-package.json"
+          jq -e --arg name "$NAME" --arg version "$VERSION" --arg mcp "io.github.mullermnm/flutter-lens" '.name == $name and .version == $version and .mcpName == $mcp' "$RUNNER_TEMP/packed-package.json"
+          tar -xOf "$PACKAGE" package/server.json | cmp - server.json
+          echo "PACKAGE=$PACKAGE" >> "$GITHUB_ENV"
+          echo "PACKAGE_SPEC=$NAME@$VERSION" >> "$GITHUB_ENV"
+      - name: Install and validate pinned registry publisher
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location \
+              https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz \
+              -o "$RUNNER_TEMP/mcp-publisher.tar.gz"
+          echo "ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59  $RUNNER_TEMP/mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/mcp-publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+      - name: Publish npm via trusted publishing
+        if: inputs.mode == 'npm-and-registry'
+        run: npm publish "$PACKAGE" --access public --tag next --provenance
+      - name: Verify exact public npm version and namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if npm view "$PACKAGE_SPEC" mcpName --json --registry=https://registry.npmjs.org | jq -e '. == "io.github.mullermnm/flutter-lens"'; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Publish MCP registry using GitHub OIDC
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json

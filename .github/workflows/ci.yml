@@ -96,6 +96,15 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check:release
+      - name: Validate official MCP Registry metadata
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location \
+              https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz \
+              -o "$RUNNER_TEMP/mcp-publisher.tar.gz"
+          echo "ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59  $RUNNER_TEMP/mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/mcp-publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
       - run: npm pack
       - name: Test packed CLI and MCP entry points
         shell: bash
