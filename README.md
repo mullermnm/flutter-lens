@@ -2,86 +2,70 @@
 
 **Give coding agents eyes for the interfaces they build.**
 
-Headless Flutter screenshots for AI-assisted mobile development. Render real widgets to PNGs using Flutter's test engine, without a phone, emulator, browser or cloud account.
+Render actual Flutter UI to PNGs, without opening a phone, emulator or browser. Flutter Lens is a local-first agent skill, CLI and optional MCP server.
 
 [![Verify](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **Developer preview:** The source is available for early testing. Real Flutter rendering, screenshot fidelity and coding-agent compatibility are release gates. npm packages are not published yet.
+> **Developer preview — alpha.2.** The installable skill and renderer are implemented. Real Flutter screenshots and live agent integration are still release gates. Do not rely on this as your only native-device test.
 
-## Quick start
-
-Requires Node.js 20+, Flutter SDK on PATH, and a trusted Flutter project with `flutter_test` in dev_dependencies.
+## Install — one command
 
 ```sh
-git clone https://github.com/mullermnm/flutter-lens.git
-cd flutter-lens
-npm test
-cd examples/basic
-flutter pub get
-cd ../..
-node bin/lens.mjs render --root examples/basic --trusted --file lib/dashboard.dart --widget DashboardPage --out dashboard.png
+npx skills add mullermnm/flutter-lens --skill flutter-lens -g -y
 ```
 
-Open the resulting PNG. For your own app, run `flutter pub get` in the project and use its path as `--root`. Output files must not already exist.
+Run this once to install the skill in supported detected coding agents. Requires Node.js 20+ and a Flutter SDK on PATH for rendering. Restart or reload your agent if it does not discover the new skill immediately. No manual repo clone or separate Flutter Lens npm package is needed. For project-only installation, omit `-g`. For agent selection, omit `-y`.
+
+### Use it naturally
+
+> Build the dashboard and visually verify it using Flutter Lens.
+
+Or just request a Flutter UI change. The skill description instructs compatible agents to invoke the renderer proactively during relevant UI work. Automatic invocation depends on the agent's skill selection, permissions and available image-reading tools.
+
+**Edit → Render → Inspect actual PNG → Improve → Repeat.**
+
+The skill bundles its own zero-dependency CLI. It discovers candidate widgets, builds temporary widget-test harnesses and saves actual PNGs in a temporary directory. It supports fixtures for complex app states and custom viewports.
+
+## Optional: MCP for direct image responses
+
+No manual clone required. Use the public GitHub package through npm exec:
 
 ```sh
-node bin/lens.mjs discover --root examples/basic
-node bin/lens.mjs devices
+codex mcp add flutter-lens -- npx -y --package=github:mullermnm/flutter-lens flutter-lens-mcp --root /absolute/path/to/trusted/project --trusted-workspace
 ```
-
-## Connect your coding agent
-
-Use absolute paths and authorize only a trusted project.
 
 ```sh
-codex mcp add flutter-lens -- node /absolute/path/flutter-lens/bin/mcp.mjs --root /absolute/path/project --trusted-workspace
-claude mcp add flutter-lens -- node /absolute/path/flutter-lens/bin/mcp.mjs --root /absolute/path/project --trusted-workspace
+claude mcp add flutter-lens -- npx -y --package=github:mullermnm/flutter-lens flutter-lens-mcp --root /absolute/path/to/trusted/project --trusted-workspace
 ```
 
-For JSON-based MCP clients:
+This fetches a GitHub package, not a published npm registry release. Review the repository before trusting it; you may pin a commit using a GitHub package specifier. The MCP server returns image content to compatible clients; actual Codex/Claude image handling is not yet verified. Prefer the installed skill for the simplest workflow.
 
-```json
-{"mcpServers":{"flutter-lens":{"command":"node","args":["/absolute/path/flutter-lens/bin/mcp.mjs","--root","/absolute/path/project","--trusted-workspace"]}}}
-```
+## Standalone CLI
 
-Ask the agent to discover a screen, render it, inspect the screenshot and improve the design. The server returns MCP image content; client image handling is not yet verified. CLI output is the fallback.
-
-Copy the [agent skill](skills/flutter-lens/SKILL.md) into your client's supported skills directory.
-
-## Preview real application states
-
-A public zero-argument widget can be rendered directly. For required constructor arguments, providers, routes, app themes and mock data, create a fixture exporting a top-level `Widget buildPreview()`:
+Run from a trusted Flutter project:
 
 ```sh
-node bin/lens.mjs render --root examples/basic --trusted --fixture lib/preview.dart --out fixture.png
+npx -y --package=github:mullermnm/flutter-lens flutter-lens doctor
+npx -y --package=github:mullermnm/flutter-lens flutter-lens discover
+npx -y --package=github:mullermnm/flutter-lens flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage
 ```
 
-See [the example](examples/basic/lib/preview.dart). Options: `--device compact|phone|tablet`, `--width`, `--height`, `--pixel-ratio`, `--theme light|dark`, `--settle-ms`, `--font-file` (project-relative).
+The render command returns JSON with the screenshot's absolute path. Add `--out preview.png` to save to a chosen new file. Existing files are never overwritten.
 
-## Why Flutter Lens?
+### Complex widgets and real app states
 
-Source code cannot tell an agent whether a design actually looks right. Flutter Lens aims to close the loop: **edit → render → inspect → improve**. It provides heuristic widget discovery, disposable test harnesses, local execution and an adapter boundary for future mobile frameworks.
+For required constructor arguments, providers, routes, themes or mock data, use an isolated Dart fixture exporting `Widget buildPreview()`. See [the fixture example](examples/basic/lib/preview.dart). Use `--fixture path/to/preview.dart` instead of `--file` and `--widget`. Choose `--device compact|phone|tablet`, `--width`, `--height`, `--pixel-ratio`, `--theme light|dark`, `--settle-ms` and `--font-file` as needed.
 
-## Verification
+## Trust and limitations
 
-```sh
-npm run lint
-npm test
-npm run test:flutter
-```
+Rendering executes project code with your local permissions. Only render trusted projects; this is not a sandbox. No cloud or telemetry is included. The test engine can differ from a real mobile device, especially fonts, platform views, native plugins, safe areas, application state and animations. Discovery is heuristic. A complex widget may require a fixture. See [security](SECURITY.md).
 
-The last command requires Flutter and produces real dashboard and fixture screenshots. Set LENS_ARTIFACT_DIR to retain them. Review [GitHub Actions](https://github.com/mullermnm/flutter-lens/actions) for actual CI results; a test passing is not itself proof of visual quality.
+## Contributors
 
-## Limitations and security
+For development only, clone the repository and run `npm run lint`, `npm test`, and `npm run test:flutter` with Flutter installed. The latter creates real screenshots; set LENS_ARTIFACT_DIR to retain artifacts. [GitHub Actions](https://github.com/mullermnm/flutter-lens/actions) records CI when available.
 
-Widget tests do not reproduce native platform behavior exactly. Fonts, animations, native plugins, safe areas and app initialization may differ. Complex apps may need fixtures. Discovery is heuristic. The MCP server implements a limited legacy stdio protocol. Rendering executes local project code with your permissions: **only render trusted projects**. No sandbox or telemetry is provided. See [SECURITY.md](SECURITY.md).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). The implementation is inside the skill's scripts directory, with thin root CLI and module entry points. Contributions to font handling, fixture coverage, cross-platform support and real agent integration are welcome.
 
-## Contribute
+Flutter is our first backend. React Native, SwiftUI and Jetpack Compose remain research targets.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [the roadmap](docs/ROADMAP.md). Reproducible failures, font handling, state fixtures, operating system support and client integration tests are especially welcome.
-
-Flutter is the first adapter. React Native, SwiftUI and Jetpack Compose are research targets, not supported features.
-
-## License
-
-[MIT](LICENSE).
+[MIT License](LICENSE)

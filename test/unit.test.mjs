@@ -17,3 +17,13 @@ test('mocked subprocess failure cleans generated test',async t=>{const root=awai
 test('mocked successful render plumbing (not real pixels)',async t=>{const root=await setup(t);const result=await render({root,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1},{runner:async(cmd,args)=>{const file=path.join(root,args.at(-1));const fake=Buffer.from(png);fake.writeUInt32BE(100,16);fake.writeUInt32BE(100,20);await writeFile(path.join(path.dirname(file),'capture.png'),fake);}});assert.equal(result.mimeType,'image/png');assert.deepEqual(result.dimensions,{width:100,height:100});assert.ok(!(await readdir(root)).includes('test'));});
 test('unsupported adapters are not advertised as implemented',()=>assert.throws(()=>adapterFor('swiftui'),/Unsupported/));
 test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,3);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
+test('installed skill is self-contained without repo or node_modules',async t=>{
+ const root=await setup(t);
+ const {cp}=await import('node:fs/promises');
+ const installed=path.join(root,'installed-skill');
+ await cp(new URL('../skills/flutter-lens',import.meta.url),installed,{recursive:true});
+ const child=spawnSync(process.execPath,[path.join(installed,'scripts','lens.mjs'),'discover','--root',root],{cwd:root,encoding:'utf8',timeout:10000});
+ assert.equal(child.status,0,child.stderr);assert.equal(JSON.parse(child.stdout)[0].widget,'HomePage');
+ const devices=spawnSync(process.execPath,[path.join(installed,'scripts','lens.mjs'),'devices'],{cwd:root,encoding:'utf8',timeout:10000});
+ assert.equal(devices.status,0,devices.stderr);assert.equal(JSON.parse(devices.stdout).phone.width,390);
+});

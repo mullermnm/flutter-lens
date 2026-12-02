@@ -12,3 +12,17 @@ test('REAL Flutter: dashboard and fixture produce PNGs; no simulator', {timeout:
  assert.deepEqual(second.dimensions,{width:360,height:800});assert.ok(second.image.length>2000);
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'dashboard.png'),first.image);await writeFile(path.join(dir,'fixture.png'),second.image);}
 });
+test('installed skill and real MCP PNG response',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-install-real-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const skill=path.join(root,'installed-skill');await cp(fileURLToPath(new URL('../skills/flutter-lens',import.meta.url)),skill,{recursive:true});
+ const {spawnSync}=await import('node:child_process');const {readFile}=await import('node:fs/promises');const {checkPng}=await import('../src/core.mjs');
+ const result=spawnSync(process.execPath,[path.join(skill,'scripts','lens.mjs'),'render','--root',root,'--trusted','--file','lib/dashboard.dart','--widget','DashboardPage','--pixel-ratio','1'],{cwd:root,encoding:'utf8',timeout:150000,maxBuffer:20000000});
+ assert.equal(result.status,0,result.stderr);const data=JSON.parse(result.stdout);
+ t.after(()=>rm(path.dirname(data.path),{recursive:true,force:true}));
+ assert.deepEqual(checkPng(await readFile(data.path)),{width:390,height:844});
+ const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});
+ const client=spawnSync(process.execPath,[path.join(skill,'scripts','mcp.mjs'),'--root',root,'--trusted-workspace'],{cwd:root,input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1}})].join('\n')+'\n',encoding:'utf8',timeout:150000,maxBuffer:30000000});
+ assert.equal(client.status,0,client.stderr);const lines=client.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[1].result.isError,undefined,JSON.stringify(lines[1].result));const im=lines[1].result.content.find(x=>x.type==='image');assert.ok(im);assert.equal(im.mimeType,'image/png');assert.deepEqual(checkPng(Buffer.from(im.data,'base64')),{width:390,height:844});
+});

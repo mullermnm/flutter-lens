@@ -1,15 +1,32 @@
 ---
 name: flutter-lens
-description: Render actual Flutter widget screenshots for visual review without a browser or emulator. Use when creating, changing or reviewing Flutter UI.
+description: Automatically render and visually inspect actual Flutter screenshots whenever building, editing, debugging, reviewing or comparing Flutter screens, widgets, layouts, themes or responsive UI. Use before declaring UI work complete, even if the user did not explicitly ask for a screenshot. No emulator, phone or browser needed for supported previews.
 ---
 # Flutter Lens
 
-Use discover_screens, list_devices and render_screen or the documented CLI. Render only trusted projects.
+Use this skill for visual verification as part of normal Flutter UI development. This skill includes a self-contained Node CLI; no separate Flutter Lens package, repo clone or MCP setup is required. Node 20+ and the Flutter SDK are prerequisites.
 
-1. Discover and inspect the relevant screen and constructor.
-2. Use file and widget for a public zero-argument class, or a fixture exporting Widget buildPreview() for providers, mock data and themes.
-3. Inspect the actual returned PNG. If MCP images are unavailable, save a PNG via CLI and open it with an image-reading tool.
-4. Check spacing, hierarchy, typography, contrast, clipping and responsive behavior. Fix and re-render.
-5. Report the real evidence and limitations. Never claim visual verification without seeing the image. Never replace actual rendering with generated art.
+## When to use
 
-Do not alter production logic to make a preview compile. Widget tests cannot guarantee native-device fidelity.
+After creating or materially changing a Flutter screen, and whenever you need to know what it actually looks like, render and inspect it. Use before claiming visual completion or fidelity to a reference. Do not render unrelated backend-only changes. Respect the user's permission settings, workspace trust and available tools.
+
+## Workflow
+
+Resolve the absolute path to this installed SKILL.md's directory (the skill base directory reported by your agent). Run the bundled script using that directory, not a guessed path and not a project-local clone. In examples, SKILL_DIR denotes that absolute directory. Run commands from the Flutter project root or pass --root.
+
+1. If prerequisites are uncertain, run:
+   `node "<SKILL_DIR>/scripts/lens.mjs" doctor --root .`
+   If dependencies are missing, run flutter pub get only in an authorized project. Never silently install an SDK or bypass permissions.
+2. Locate the screen using the source or:
+   `node "<SKILL_DIR>/scripts/lens.mjs" discover --root .`
+3. In a trusted project, render a public zero-argument widget:
+   `node "<SKILL_DIR>/scripts/lens.mjs" render --root . --trusted --file lib/screens/home.dart --widget HomePage`
+   The JSON response includes the absolute path to a real PNG in a temporary directory. You can specify --out for a new output file. If a Flutter Lens MCP server is configured, prefer its render_screen tool for direct image delivery.
+4. For dependencies, app theme, routing or state, create an isolated test fixture exporting a top-level Widget buildPreview() returning the intended widget tree. Render with --fixture path/to/fixture.dart instead of --file and --widget. Use realistic mocked data, not private live data. Do not change production code merely to enable a preview.
+5. Open the exact returned PNG with the agent's image-reading tool and inspect it visually. A file path, test result, or generated image is not a visual review. If image reading is unavailable, explain that limitation.
+6. Review clipping, spacing, typography, hierarchy, alignment, colors and fidelity. Correct observed problems and re-render. Test a second viewport when layout or responsiveness matters. Use --device compact, phone, or tablet; --theme light or dark; and --font-file for a project-relative font where test typography differs.
+7. Report evidence and unresolved limitations. Do not claim native-device parity, successful rendering or visual inspection without actual evidence.
+
+## Safety and limitations
+
+Rendering runs trusted project code with local permissions. The --trusted flag is an explicit acknowledgement, not a sandbox. Do not pass it for unknown or untrusted repositories. Respect all host approvals. Keep secrets and private screenshots local. Temporary harnesses are removed; screenshot paths remain available for inspection. Flutter widget tests may not support platform views, native plugins or production initialization without a fixture. Fonts can differ from the device. If rendering fails, provide the real diagnostic and use normal testing or a real device when appropriate.

@@ -1,7 +1,7 @@
 {
   "name": "flutter-lens-dev",
-  "version": "0.1.0-alpha.1",
-  "description": "Headless Flutter screenshots for coding agents",
+  "version": "0.1.0-alpha.2",
+  "description": "Give AI coding agents eyes for Flutter UI: local headless screenshot renderer, skill and MCP.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -22,10 +22,23 @@
   "scripts": {
     "test": "node --test test/unit.test.mjs",
     "test:flutter": "node --test test/flutter.test.mjs",
-    "lint": "node --check bin/lens.mjs && node --check bin/mcp.mjs && node --check src/flutter.mjs && node --check src/core.mjs"
+    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/mullermnm/flutter-lens.git"
-  }
+  },
+  "keywords": [
+    "flutter",
+    "agent-skills",
+    "mcp",
+    "screenshots",
+    "headless",
+    "ai",
+    "visual-testing"
+  ],
+  "bugs": {
+    "url": "https://github.com/mullermnm/flutter-lens/issues"
+  },
+  "homepage": "https://github.com/mullermnm/flutter-lens"
 }
