@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: npm run lint
       - run: npm test
+      - run: npm pack --dry-run
   flutter-render:
     runs-on: ubuntu-latest
     steps:
@@ -33,4 +34,38 @@ jobs:
         with:
           name: actual-rendered-screens
           path: render-artifacts/*.png
+          if-no-files-found: error
+
+  install-skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install the actual skill into an isolated project
+        shell: bash
+        run: |
+          set -euo pipefail
+          sandbox="$(mktemp -d)"
+          cp -R "$GITHUB_WORKSPACE/examples/basic/." "$sandbox/"
+          cd "$sandbox"
+          git init -q
+          npx --yes skills add "$GITHUB_WORKSPACE" --skill flutter-lens -a codex -y
+          script="$(find . -type f -path '*/flutter-lens/scripts/lens.mjs' -print -quit)"
+          test -n "$script"
+          flutter pub get
+          node "$script" doctor --root .
+          node "$script" discover --root .
+          node "$script" render --root . --trusted --file lib/dashboard.dart --widget DashboardPage --out preview.png --pixel-ratio 1
+          test -s preview.png
+          mkdir -p "$GITHUB_WORKSPACE/render-artifacts"
+          cp preview.png "$GITHUB_WORKSPACE/render-artifacts/installed-skill.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installed-skill-render
+          path: render-artifacts/installed-skill.png
           if-no-files-found: error

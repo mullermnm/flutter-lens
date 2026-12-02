@@ -3,6 +3,7 @@
 - [x] Public source and MIT license
 - [x] One-command skill installation documented; runtime bundled
 - [x] GitHub package execution documented
+- [ ] CI actual skills CLI installation and render smoke test passes
 - [ ] Actual skills CLI installation tested in Codex and Claude Code
 - [ ] CI real Flutter screenshot jobs pass
 - [ ] Human or vision-enabled agent inspects screenshot typography and content

@@ -58,7 +58,7 @@ For required constructor arguments, providers, routes, themes or mock data, use 
 
 ## Trust and limitations
 
-Rendering executes project code with your local permissions. Only render trusted projects; this is not a sandbox. No cloud or telemetry is included. The test engine can differ from a real mobile device, especially fonts, platform views, native plugins, safe areas, application state and animations. Discovery is heuristic. A complex widget may require a fixture. See [security](SECURITY.md).
+Rendering executes project code with your local permissions. Only render trusted projects; this is not a sandbox. No cloud or telemetry is included. The test engine can differ from a real mobile device, especially fonts, platform views, native plugins, safe areas, application state and animations. Declared app fonts and available Flutter SDK Material fonts are loaded for previews; exact device fonts may differ. Discovery is heuristic. A complex widget may require a fixture. See [security](SECURITY.md).
 
 ## Contributors
 

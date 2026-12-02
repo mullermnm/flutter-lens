@@ -7,6 +7,7 @@
 - Portable CLI and MCP scripts, doctor command, automatically named PNGs.
 - GitHub package execution without manual cloning.
 - Installed-skill and real MCP image integration tests (CI results pending).
+- Detect available SDK Roboto and Material font files locally; add real skills CLI installation CI and packaging checks.
 
 ## 0.1.0-alpha.1 (unreleased)
 

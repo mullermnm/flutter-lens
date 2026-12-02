@@ -27,3 +27,16 @@ test('installed skill is self-contained without repo or node_modules',async t=>{
  const devices=spawnSync(process.execPath,[path.join(installed,'scripts','lens.mjs'),'devices'],{cwd:root,encoding:'utf8',timeout:10000});
  assert.equal(devices.status,0,devices.stderr);assert.equal(JSON.parse(devices.stdout).phone.width,390);
 });
+
+test('SDK font discovery and harness registration',async t=>{
+ const root=await setup(t);
+ const {sdkMaterialFonts}=await import('../src/flutter.mjs');
+ const {pathToFileURL}=await import('node:url');
+ const sdk=path.join(root,'fake-sdk'),pkg=path.join(sdk,'packages','flutter'),fonts=path.join(sdk,'bin','cache','artifacts','material_fonts');
+ await mkdir(pkg,{recursive:true});await mkdir(fonts,{recursive:true});await mkdir(path.join(root,'.dart_tool'));
+ await writeFile(path.join(fonts,'Roboto-Regular.ttf'),'fixture-not-a-real-font');
+ await writeFile(path.join(root,'.dart_tool','package_config.json'),JSON.stringify({packages:[{name:'flutter',rootUri:pathToFileURL(pkg).href}]}));
+ const found=await sdkMaterialFonts(root);assert.deepEqual(found.Roboto,[path.join(fonts,'Roboto-Regular.ttf')]);
+ const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:2},sdkFonts:found});
+ assert.match(code,/FontLoader\('Roboto'\)/);assert.match(code,/Roboto-Regular\.ttf/);
+});

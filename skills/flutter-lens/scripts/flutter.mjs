@@ -1,9 +1,27 @@
 import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath,rmdir} from 'node:fs/promises';
 import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {projectRoot,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
 const ident=/^[A-Z][A-Za-z0-9_]*$/;
 const dartString=s=>"'"+s.replaceAll('\\','\\\\').replaceAll("'","\\'").replaceAll('$','\\$').replaceAll('\n','\\n').replaceAll('\r','\\r')+"'";
-export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,output='OUTPUT_PLACEHOLDER'}){
+// Resolve existing SDK fonts without downloading or redistributing font files.
+export async function sdkMaterialFonts(root){
+  try{
+    const config=path.join(root,'.dart_tool','package_config.json');
+    const pkg=JSON.parse(await readFile(config,'utf8')).packages.find(x=>x.name==='flutter');
+    if(!pkg||typeof pkg.rootUri!=='string')return {};
+    const uri=new URL(pkg.rootUri,pathToFileURL(config));
+    if(uri.protocol!=='file:')return {};
+    const directory=path.resolve(fileURLToPath(uri),'..','..','bin','cache','artifacts','material_fonts');
+    const families={Roboto:['Roboto-Regular.ttf','Roboto-Medium.ttf','Roboto-Bold.ttf','Roboto-Italic.ttf','Roboto-MediumItalic.ttf','Roboto-BoldItalic.ttf'],RobotoCondensed:['RobotoCondensed-Regular.ttf','RobotoCondensed-Bold.ttf'],MaterialIcons:['MaterialIcons-Regular.otf']};
+    const found={};
+    for(const [family,names] of Object.entries(families)){
+      for(const name of names){const file=path.join(directory,name);try{if((await stat(file)).isFile())(found[family]??=[]).push(file);}catch{}}
+    }
+    return found;
+  }catch{return {};}
+}
+export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER'}){
   const expression=fixture?'preview.buildPreview()':'preview.'+widget+'()';
   const target=fixture?'target':'MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(brightness: Brightness.'+(dark?'dark':'light')+(fontFile?", fontFamily: 'LensPreview'":"")+'), home: target)';
   return [
@@ -15,10 +33,12 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
     "tester.view.physicalSize = const Size("+v.width*v.pixelRatio+", "+v.height*v.pixelRatio+");",
     "addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);",
     "await tester.runAsync(() async {",
+    "final loaded = <String>{};",
     "try { final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;",
-    "for (final item in manifest) { final loader = FontLoader(item['family'] as String);",
-    "for (final font in item['fonts'] as List) { loader.addFont(rootBundle.load(font['asset'] as String)); } await loader.load(); }",
+    "for (final item in manifest) { final family = item['family'] as String; try { final loader = FontLoader(family);",
+    "for (final font in item['fonts'] as List) { loader.addFont(rootBundle.load(font['asset'] as String)); } await loader.load(); loaded.add(family); } catch (e) { debugPrint('Flutter Lens font warning: '+e.toString()); } }",
     "} catch (e) { debugPrint('Flutter Lens font warning: '+e.toString()); }",
+    ...Object.entries(sdkFonts).map(([family,paths])=>"if (!loaded.contains("+dartString(family)+")) { try { final loader = FontLoader("+dartString(family)+"); "+paths.map(file=>"loader.addFont(Future.value(ByteData.sublistView(File("+dartString(file)+").readAsBytesSync())));").join(' ')+" await loader.load(); } catch (e) { debugPrint('Flutter Lens SDK font warning: '+e.toString()); } }"),
     fontFile?"final fallback = FontLoader('LensPreview'); fallback.addFont(Future.value(ByteData.sublistView(File("+dartString(fontFile)+").readAsBytesSync()))); await fallback.load();":"",
     "}); final key = GlobalKey(); final target = "+expression+";",
     "await tester.pumpWidget(RepaintBoundary(key: key, child: "+target+"));",
@@ -47,6 +67,7 @@ export async function render(input,{runner=run}={}){
   if(!Number.isInteger(settleMs)||settleMs<0||settleMs>10000)throw new Error('Invalid settleMs.');
   if(input.theme!==undefined&&!['light','dark'].includes(input.theme))throw new Error('Invalid theme.');
   const fontFile=input.fontFile?await resolveInside(root,input.fontFile):undefined;
+  const sdkFonts=await sdkMaterialFonts(root);
   const testRoot=path.join(root,'test');let madeTestRoot=false;
   try{await mkdir(testRoot);madeTestRoot=true;}catch(e){if(e.code!=='EEXIST')throw e;}
   if(await realpath(testRoot)!==testRoot)throw new Error('Symlinked test directory is not supported.');
@@ -55,11 +76,11 @@ export async function render(input,{runner=run}={}){
     const testFile=path.join(tmp,'capture_test.dart'),png=path.join(tmp,'capture.png');
     const pub=await readFile(path.join(root,'pubspec.yaml'),'utf8'),pkg=pub.match(/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m)[1];
     const importUri=within(path.join(root,'lib'),file)?'package:'+pkg+'/'+path.relative(path.join(root,'lib'),file).split(path.sep).join('/'):path.relative(tmp,file).split(path.sep).join('/');
-    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,output:png}),{flag:'wx'});
+    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png}),{flag:'wx'});
     await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000});
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB. Choose a smaller viewport.');
     const image=await readFile(png),dimensions=checkPng(image);
     if(dimensions.width!==Math.ceil(viewport.width*viewport.pixelRatio)||dimensions.height!==Math.ceil(viewport.height*viewport.pixelRatio))throw new Error('Unexpected capture dimensions.');
-    return {image,mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; provide fontFile or declared app fonts.']};
+    return {image,mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
 }
