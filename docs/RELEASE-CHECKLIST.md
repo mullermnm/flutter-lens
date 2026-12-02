@@ -10,7 +10,9 @@
 - [ ] Human or vision-enabled agent inspects screenshot typography and content
 - [ ] Live Codex and Claude Code image inspection verified
 - [ ] Representative real projects and Windows/macOS checked
+- [x] Prepare synchronized npm metadata, MCP server.json and release-package workflow
 - [ ] Verify package name, npm publisher ownership and registry authentication
+- [ ] Inspect and verify packed release candidate from CI
 - [ ] Publish signed/versioned release and package; register MCP only after verification
 - [ ] Check each launch community's self-promotion rules and publish accurate demo
 - [ ] Collect opt-in feedback and report retention without invented metrics

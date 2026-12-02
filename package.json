@@ -1,6 +1,6 @@
 {
   "name": "flutter-lens-dev",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "Give AI coding agents eyes for Flutter UI: local headless screenshot renderer, skill and MCP.",
   "type": "module",
   "license": "MIT",
@@ -9,7 +9,8 @@
   },
   "bin": {
     "flutter-lens": "bin/lens.mjs",
-    "flutter-lens-mcp": "bin/mcp.mjs"
+    "flutter-lens-mcp": "bin/mcp.mjs",
+    "flutter-lens-dev": "bin/mcp.mjs"
   },
   "files": [
     "bin",
@@ -17,12 +18,16 @@
     "skills",
     "README.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "server.json"
   ],
   "scripts": {
     "test": "node --test test/unit.test.mjs",
     "test:flutter": "node --test test/flutter.test.mjs",
-    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs"
+    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs && node --check skills/flutter-lens/scripts/swiftui.mjs && node --check scripts/check-release.mjs",
+    "test:swiftui": "node --test test/swiftui.test.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "prepack": "npm run lint && npm run check:release"
   },
   "repository": {
     "type": "git",
@@ -40,5 +45,10 @@
   "bugs": {
     "url": "https://github.com/mullermnm/flutter-lens/issues"
   },
-  "homepage": "https://github.com/mullermnm/flutter-lens"
+  "homepage": "https://github.com/mullermnm/flutter-lens",
+  "mcpName": "io.github.mullermnm/flutter-lens",
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  }
 }

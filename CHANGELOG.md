@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.3 (unpublished candidate)
+
+- Canonical workspace paths and independent platform CI.
+- Synchronized npm and MCP Registry metadata, explicit workspace configuration, packed release smoke tests.
+- Experimental SwiftUI macOS renderer, shared PNG result validation, framework capability discovery and actual macOS integration test.
+- Linux Flutter rendering and installed skill verified in prior CI; this candidate awaits verification.
+
 ## 0.1.0-alpha.2 (source preview)
 
 - Self-contained one-command agent skill installation.

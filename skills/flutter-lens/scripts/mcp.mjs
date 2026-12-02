@@ -1,18 +1,23 @@
 #!/usr/bin/env node
 import {createInterface} from 'node:readline';
+import {parseArgs} from 'node:util';
 import {realpath} from 'node:fs/promises';
 import path from 'node:path';
-import {render,discover} from './index.mjs';
+import {render,discover,frameworks} from './index.mjs';
 import {devices,within} from './core.mjs';
-const argv=process.argv.slice(2),rootArg=argv.indexOf('--root');
-const root=await realpath(rootArg>=0?argv[rootArg+1]:process.cwd()),trusted=argv.includes('--trusted-workspace');
-const props={project:{type:'string',description:'Relative project folder inside the configured workspace. Defaults to .'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},device:{type:'string',enum:Object.keys(devices)},theme:{type:'string',enum:['light','dark']},width:{type:'integer'},height:{type:'integer'},pixelRatio:{type:'number'},settleMs:{type:'integer'},fontFile:{type:'string'}};
-const tools=[{name:'list_devices',description:'List headless viewport presets.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'discover_screens',description:'Find candidate Flutter widgets by source inspection (heuristic).',inputSchema:{type:'object',properties:{project:props.project},additionalProperties:false}},{name:'render_screen',description:'Execute a trusted Flutter widget test and return the real PNG. Use file and widget for a public zero-argument class, or fixture for a buildPreview() function.',inputSchema:{type:'object',properties:props,additionalProperties:false}}];
+const {values:config}=parseArgs({options:{root:{type:'string'},'trusted-workspace':{type:'boolean'}},strict:true});
+const configuredRoot=config.root??process.env.FLUTTER_LENS_ROOT;
+const trusted=config['trusted-workspace']===true||process.env.FLUTTER_LENS_TRUSTED==='true';
+if(trusted&&!configuredRoot)throw new Error('Explicit --root or FLUTTER_LENS_ROOT required for trusted rendering.');
+const root=await realpath(configuredRoot??process.cwd());
+const props={framework:{type:'string',enum:['flutter','swiftui']},sources:{type:'array',items:{type:'string'},maxItems:16},project:{type:'string',description:'Relative project folder inside the configured workspace. Defaults to .'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},device:{type:'string',enum:Object.keys(devices)},theme:{type:'string',enum:['light','dark']},width:{type:'integer'},height:{type:'integer'},pixelRatio:{type:'number'},settleMs:{type:'integer'},fontFile:{type:'string'}};
+const tools=[{name:'list_frameworks',description:'List supported, experimental and planned frameworks.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'list_devices',description:'List headless viewport presets.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'discover_screens',description:'Find candidate Flutter widgets by source inspection (heuristic).',inputSchema:{type:'object',properties:{project:props.project},additionalProperties:false}},{name:'render_screen',description:'Render a trusted Flutter preview to a real PNG. For Flutter use file and widget or fixture; experimental SwiftUI requires framework swiftui, macOS and an explicit Swift fixture.',inputSchema:{type:'object',properties:props,additionalProperties:false}}];
 const text=t=>({type:'text',text:t});
 async function call(name,args={}){
  if(!args||typeof args!=='object'||Array.isArray(args))throw new Error('Invalid arguments.');
  const allowed=name==='render_screen'?Object.keys(props):name==='discover_screens'?['project']:[];
  if(Object.keys(args).some(k=>!allowed.includes(k)))throw new Error('Unknown tool argument.');
+ if(name==='list_frameworks')return {content:[text(JSON.stringify(frameworks))]};
  if(name==='list_devices')return {content:[text(JSON.stringify(devices))]};
  const project=await realpath(path.resolve(root,args.project??'.'));
  if(!within(root,project))throw new Error('Project outside configured workspace.');
@@ -30,7 +35,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
  const base={jsonrpc:'2.0',id:msg.id};
  try{
   let result;
-  if(msg.method==='initialize'){initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.2'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};}
+  if(msg.method==='initialize'){initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.3'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};}
   else if(msg.method==='ping')result={};
   else if(!initialized){send({...base,error:{code:-32002,message:'Initialize first'}});continue;}
   else if(msg.method==='tools/list')result={tools};

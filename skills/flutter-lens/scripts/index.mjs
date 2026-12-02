@@ -1,5 +1,21 @@
 import {flutterAdapter} from './flutter.mjs';
-export const adapters=new Map([[flutterAdapter.id,flutterAdapter]]);
-export function adapterFor(id='flutter'){const a=adapters.get(id);if(!a)throw new Error('Unsupported framework: '+id+'. Only Flutter is implemented.');return a;}
-export async function render(input,options){return adapterFor(input.framework).render(input,options);}
+import {swiftuiAdapter} from './swiftui.mjs';
+import {checkPng} from './core.mjs';
+
+export const adapters=new Map([[flutterAdapter.id,flutterAdapter],[swiftuiAdapter.id,swiftuiAdapter]]);
+export const frameworks=Object.freeze([
+  {id:'flutter',status:'preview',platforms:['linux','darwin','win32'],note:'Real Linux rendering and installed-skill integration passed in GitHub CI; other hosts pending.'},
+  {id:'swiftui',status:'experimental',platforms:['darwin'],note:'Standalone macOS SwiftUI ImageRenderer fixture; not verified, not iOS fidelity.'},
+  {id:'compose',status:'planned',platforms:[],note:'Investigate JVM layoutlib/Paparazzi integration.'},
+  {id:'react-native',status:'planned',platforms:[],note:'No general native offscreen backend implemented.'}
+]);
+export function adapterFor(id='flutter'){const a=adapters.get(id);if(!a)throw new Error('Unsupported framework: '+id+'. See frameworks for available and experimental backends.');return a;}
+export async function render(input,options){
+  const adapter=adapterFor(input.framework);
+  const result=await adapter.render(input,options);
+  if(result.framework!==adapter.id||result.mimeType!=='image/png'||!Buffer.isBuffer(result.image)||!Array.isArray(result.warnings))throw new Error('Invalid renderer response.');
+  const size=checkPng(result.image);
+  if(size.width!==result.dimensions?.width||size.height!==result.dimensions?.height)throw new Error('Renderer metadata does not match PNG dimensions.');
+  return result;
+}
 export async function discover(input){return adapterFor(input.framework).discover(input);}

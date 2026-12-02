@@ -70,3 +70,46 @@ jobs:
           name: installed-skill-render
           path: render-artifacts/installed-skill.png
           if-no-files-found: error
+
+  swiftui-experimental:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: xcrun swiftc --version
+      - run: npm run test:swiftui
+        env:
+          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swiftui-experimental-render
+          path: render-artifacts/swiftui-preview.png
+          if-no-files-found: error
+  release-package:
+    needs: [unit, flutter-render, install-skill]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check:release
+      - run: npm pack
+      - name: Test packed CLI and MCP entry points
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          npm install --prefix "$tmp" --ignore-scripts ./*.tgz
+          "$tmp/node_modules/.bin/flutter-lens" devices
+          "$tmp/node_modules/.bin/flutter-lens" frameworks
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' | "$tmp/node_modules/.bin/flutter-lens-dev" | grep '"serverInfo"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-release-candidate
+          path: |
+            *.tgz
+            server.json
+          if-no-files-found: error

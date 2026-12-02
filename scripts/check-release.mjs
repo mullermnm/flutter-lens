@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile,access} from 'node:fs/promises';
+const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+const server=JSON.parse(await readFile(new URL('../server.json',import.meta.url),'utf8'));
+assert.equal(pkg.mcpName,server.name);
+assert.equal(pkg.version,server.version);
+assert.equal(server.packages[0].identifier,pkg.name);
+assert.equal(server.packages[0].version,pkg.version);
+assert.equal(server.packages[0].transport.type,'stdio');
+assert.equal(pkg.bin[pkg.name],pkg.bin['flutter-lens-mcp']);
+assert.ok(pkg.files.includes('skills'));
+assert.equal(pkg.publishConfig.tag,'next');
+for(const file of ['skills/flutter-lens/SKILL.md','skills/flutter-lens/scripts/lens.mjs','skills/flutter-lens/scripts/mcp.mjs','skills/flutter-lens/scripts/swiftui.mjs',...Object.values(pkg.bin)])await access(new URL('../'+file,import.meta.url));
+console.log('Release package and MCP metadata agree:',pkg.name,pkg.version,server.name);

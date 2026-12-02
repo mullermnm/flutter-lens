@@ -3,23 +3,25 @@ import {parseArgs} from 'node:util';
 import {writeFile,mkdtemp,stat} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {render,discover} from './index.mjs';
+import {render,discover,frameworks} from './index.mjs';
 import {devices,projectRoot,run} from './core.mjs';
-const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens devices';
+const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift';
 try{
  const [command,...args]=process.argv.slice(2);if(!command||command==='--help'||command==='help'){console.log(usage);process.exit(0);}
- const {values:v}=parseArgs({args,options:{root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
- if(command==='doctor'){
+ const {values:v}=parseArgs({args,options:{framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
+ if(command==='frameworks')console.log(JSON.stringify(frameworks,null,2));
+ else if(command==='doctor'){
+  if(v.framework!=='flutter')throw new Error('doctor currently checks Flutter prerequisites; for SwiftUI use xcrun swiftc --version on macOS.');
   const checks={node:{ok:Number(process.versions.node.split('.')[0])>=20,version:process.version}};
   try{const root=await projectRoot(v.root);checks.project={ok:true,root};try{await stat(path.join(root,'.dart_tool','package_config.json'));checks.dependencies={ok:true};}catch{checks.dependencies={ok:false,fix:'Run flutter pub get in the trusted project.'};}}catch(e){checks.project={ok:false,fix:e.message};}
   try{const r=await run('flutter',['--version'],{cwd:process.cwd(),timeout:30000});checks.flutter={ok:true,version:r.out.trim()};}catch(e){checks.flutter={ok:false,fix:'Install Flutter SDK, add flutter to PATH, and verify flutter --version.',detail:e.message};}
   const ok=Object.values(checks).every(x=>x.ok);console.log(JSON.stringify({ok,checks},null,2));if(!ok)process.exitCode=1;
  }
- else if(command==='discover')console.log(JSON.stringify(await discover({root:v.root}),null,2));
+ else if(command==='discover')console.log(JSON.stringify(await discover({root:v.root,framework:v.framework}),null,2));
  else if(command==='devices')console.log(JSON.stringify(devices,null,2));
  else if(command==='render'){
   const n=k=>v[k]===undefined?undefined:Number(v[k]);
-  const {image,...info}=await render({...v,width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file']});
+  const {image,...info}=await render({...v,sources:v.source,width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file']});
   const output=v.out??path.join(await mkdtemp(path.join(os.tmpdir(),'flutter-lens-')),'preview.png');
   await writeFile(output,image,{flag:'wx'});console.log(JSON.stringify({...info,path:path.resolve(output)},null,2));
  }else throw new Error('Unknown command.\n'+usage);

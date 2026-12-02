@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mullermnm/flutter-lens",
+  "title": "Flutter Lens",
+  "description": "Render Flutter widgets to real PNGs for coding agents, locally and without an emulator.",
+  "repository": {
+    "url": "https://github.com/mullermnm/flutter-lens",
+    "source": "github"
+  },
+  "version": "0.1.0-alpha.3",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "flutter-lens-dev",
+      "version": "0.1.0-alpha.3",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeHint": "npx",
+      "environmentVariables": [
+        {
+          "name": "FLUTTER_LENS_ROOT",
+          "description": "Absolute path to the specific local project you authorize the server to read.",
+          "format": "filepath",
+          "isRequired": true
+        },
+        {
+          "name": "FLUTTER_LENS_TRUSTED",
+          "description": "Set true only if you explicitly trust this project and authorize execution of its code.",
+          "format": "boolean",
+          "default": "false",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
