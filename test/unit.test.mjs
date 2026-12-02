@@ -40,3 +40,11 @@ test('SDK font discovery and harness registration',async t=>{
  const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:2},sdkFonts:found});
  assert.match(code,/FontLoader\('Roboto'\)/);assert.match(code,/Roboto-Regular\.ttf/);
 });
+
+test('canonical project paths work through directory aliases',async t=>{
+ const root=await setup(t);const {symlink}=await import('node:fs/promises');
+ const container=await mkdtemp(path.join(os.tmpdir(),'lens-alias-'));t.after(()=>rm(container,{recursive:true,force:true}));
+ const alias=path.join(container,'project');await symlink(root,alias,'junction');
+ assert.deepEqual(await discover(alias),[{file:'lib/home.dart',widget:'HomePage',likelyScreen:true}]);
+ await assert.rejects(resolveInside(alias,'..'),/escapes/);
+});

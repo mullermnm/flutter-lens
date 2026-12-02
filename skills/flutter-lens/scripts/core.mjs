@@ -5,6 +5,7 @@ export const devices = Object.freeze({phone:{width:390,height:844,pixelRatio:2},
 export function within(root,file){const r=path.relative(root,file);return r!=='..'&&!r.startsWith('..'+path.sep)&&!path.isAbsolute(r);}
 export async function resolveInside(root,input){
   if(typeof input!=='string'||!input||path.isAbsolute(input))throw new Error('Use a relative project path.');
+  root=await realpath(root);
   const target=await realpath(path.resolve(root,input));
   if(!within(root,target))throw new Error('Path escapes project root.');
   return target;
@@ -40,6 +41,7 @@ export function run(command,args,{cwd,timeout=120000}={}){
   });
 }
 export async function discover(root){
+  root=await realpath(root);
   const lib=await resolveInside(root,'lib');const found=[];let scanned=0;
   async function walk(dir){for(const entry of (await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){
     if(scanned>=1500||found.length>=300)return;
