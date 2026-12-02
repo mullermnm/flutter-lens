@@ -24,6 +24,7 @@ No broad promotion or stable claims until real-render verification. The GitHub s
 
 ## Experimental backends (not Flutter stable release gates)
 
-- [ ] Real macOS SwiftUI fixture integration passes and PNG inspected
+- [x] Real macOS SwiftUI fixture integration passed and PNG artifacts uploaded (runs 46963279215 and 46982492783)
+- [ ] SwiftUI screenshot visually inspected
 - [ ] Real Linux Compose/Paparazzi fixture integration passes and PNG inspected
 - [ ] React Native offscreen feasibility established with actual rendered native view

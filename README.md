@@ -73,6 +73,6 @@ For development only, clone the repository and run `npm run lint`, `npm test`, a
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). The implementation is inside the skill's scripts directory, with thin root CLI and module entry points. Contributions to font handling, fixture coverage, cross-platform support and real agent integration are welcome.
 
-Flutter is the first verified backend on Linux. Experimental SwiftUI/macOS and Android Compose/Paparazzi adapters are in development, with separate real-render integration jobs. Neither has been verified yet; macOS SwiftUI is not iOS simulation. React Native is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). npm and MCP Registry publication remain pending.
+Flutter is the first verified backend on Linux. The experimental SwiftUI/macOS adapter produced PNG screenshots in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46982492783); macOS SwiftUI is not iOS simulation. Android Compose/Paparazzi is still unverified; its CI initially failed during SDK provisioning. React Native is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). npm and MCP Registry publication remain pending.
 
 [MIT License](LICENSE)

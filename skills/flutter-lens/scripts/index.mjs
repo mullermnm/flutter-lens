@@ -6,7 +6,7 @@ import {checkPng} from './core.mjs';
 export const adapters=new Map([[flutterAdapter.id,flutterAdapter],[swiftuiAdapter.id,swiftuiAdapter],[composeAdapter.id,composeAdapter]]);
 export const frameworks=Object.freeze([
   {id:'flutter',status:'preview',platforms:['linux','darwin','win32'],note:'Real Linux rendering and installed-skill integration passed in GitHub CI; other hosts pending.'},
-  {id:'swiftui',status:'experimental',platforms:['darwin'],note:'Standalone macOS SwiftUI ImageRenderer fixture; not verified, not iOS fidelity.'},
+  {id:'swiftui',status:'experimental',platforms:['darwin'],note:'Standalone macOS SwiftUI ImageRenderer fixture passed CI; visual review pending, not iOS fidelity.'},
   {id:'compose',status:'experimental',platforms:['linux','darwin'],note:'Explicit Paparazzi fixture; real integration verification pending.'},
   {id:'react-native',status:'planned',platforms:[],note:'No general native offscreen backend implemented.'}
 ]);

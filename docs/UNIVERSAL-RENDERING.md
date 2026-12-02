@@ -5,8 +5,8 @@ Goal: one local PNG contract for different UI frameworks, no synthetic screensho
 | Backend | Approach | Status |
 | --- | --- | --- |
 | Flutter | flutter test + RepaintBoundary | Linux real-render CI passed |
-| SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental implementation; actual macOS verification pending |
-| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental implementation; integration verification pending |
+| SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental; macOS PNG capture passed twice (runs 46963279215 and 46982492783); visual review pending |
+| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental; CI stopped before compilation because sdkmanager was missing; explicit SDK provisioning added |
 | React Native | Investigate supported offscreen native renderers | Research; no adapter yet |
 
 ## SwiftUI prototype

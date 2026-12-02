@@ -17,6 +17,20 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm pack --dry-run
+      - name: SwiftUI actual render (experimental)
+        if: matrix.os == 'macos-latest'
+        continue-on-error: true
+        id: swiftui_render
+        run: npm run test:swiftui
+        env:
+          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
+      - name: Upload SwiftUI screenshot
+        if: matrix.os == 'macos-latest' && steps.swiftui_render.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftui-experimental-render
+          path: render-artifacts/swiftui-preview.png
+          if-no-files-found: error
   flutter-render:
     runs-on: ubuntu-latest
     steps:
@@ -71,22 +85,6 @@ jobs:
           path: render-artifacts/installed-skill.png
           if-no-files-found: error
 
-  swiftui-experimental:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: xcrun swiftc --version
-      - run: npm run test:swiftui
-        env:
-          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
-      - uses: actions/upload-artifact@v4
-        with:
-          name: swiftui-experimental-render
-          path: render-artifacts/swiftui-preview.png
-          if-no-files-found: error
   release-package:
     needs: [unit, flutter-render, install-skill]
     runs-on: ubuntu-latest
@@ -138,7 +136,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "12266719"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+      - name: Verify Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v sdkmanager
+          sdkmanager --version
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          gradle --version
       - run: npm run test:compose
         env:
           LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts

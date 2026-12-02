@@ -56,7 +56,7 @@ export async function renderSwiftUI(input,{runner=run,platform=process.platform,
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB.');
     const image=await readFile(png),dimensions=checkPng(image);
     if(dimensions.width!==viewport.width*viewport.pixelRatio||dimensions.height!==viewport.height*viewport.pixelRatio)throw new Error('Unexpected SwiftUI capture dimensions.');
-    return {framework:'swiftui',image,mimeType:'image/png',dimensions,viewport,warnings:['Experimental SwiftUI backend, not yet verified in CI.','macOS SwiftUI rendering, not iOS simulation or native iPhone fidelity.','Requires standalone SwiftUI-compatible source; iOS-only APIs, app dependencies and UIKit are not supported.']};
+    return {framework:'swiftui',image,mimeType:'image/png',dimensions,viewport,warnings:['Experimental SwiftUI backend; standalone macOS fixture passed CI, visual review pending.','macOS SwiftUI rendering, not iOS simulation or native iPhone fidelity.','Requires standalone SwiftUI-compatible source; iOS-only APIs, app dependencies and UIKit are not supported.']};
   }finally{await rm(tmp,{recursive:true,force:true});}
 }
 export const swiftuiAdapter={id:'swiftui',discover:async()=>{throw new Error('SwiftUI discovery is not implemented; provide an explicit Swift fixture exporting buildPreview().');},render:renderSwiftUI};
