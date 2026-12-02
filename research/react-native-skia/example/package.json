@@ -1,0 +1,9 @@
+{
+  "name": "lens-skia-research-fixture",
+  "private": true,
+  "version": "0.0.1",
+  "dependencies": {
+    "@shopify/react-native-skia": "2.14.0",
+    "react": "19.0.0"
+  }
+}
