@@ -8,6 +8,10 @@ Render actual Flutter UI to PNGs, without opening a phone, emulator or browser. 
 
 > **Developer preview — alpha.4.** Real Flutter rendering, MCP PNG responses and skill installation passed in [Linux CI](https://github.com/mullermnm/flutter-lens/actions/runs/46934380249). All three OS unit jobs and release packaging passed in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46983527623); actual agent-client visual review remains a release gate. Do not rely on this as your only native-device test.
 
+## Actual render evidence
+
+The example Flutter screenshots and a standalone macOS SwiftUI preview were visually inspected. See [verification evidence](docs/VERIFICATION-EVIDENCE.md) for the downloadable real PNG artifacts, test results, and limitations. These are not generated mockups.
+
 ## Install — one command
 
 ```sh

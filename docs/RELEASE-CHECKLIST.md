@@ -7,7 +7,7 @@
 - [ ] Actual skills CLI installation tested in Codex and Claude Code
 - [x] CI real Flutter screenshot and MCP PNG integration passed on Linux (run 46934380249)
 - [x] Cross-platform unit matrix passed after macOS path fix (run 46983527623; latest changes require re-verification)
-- [ ] Human or vision-enabled agent inspects screenshot typography and content
+- [x] Flutter example PNGs visually inspected (see VERIFICATION-EVIDENCE.md; real agent-client check separate)
 - [ ] Live Codex and Claude Code image inspection verified
 - [ ] Representative real projects and Windows/macOS checked
 - [x] Prepare synchronized npm metadata, MCP server.json and release-package workflow
@@ -16,7 +16,8 @@
 - [ ] Authorized live registry publication passes
 - [ ] Verify package name, npm publisher ownership and registry authentication
 - [x] Packed release candidate generated and smoke-tested in CI (run 46983527623)
-- [ ] Inspect exact release tarball and verify live package installation
+- [x] Prior verified alpha.4 tarball inspected and installed offline; CLI/MCP entry points confirmed
+- [ ] Inspect current release artifact and verify public npm installation
 - [ ] Publish signed/versioned release and package; register MCP only after verification
 - [ ] Check each launch community's self-promotion rules and publish accurate demo
 - [ ] Collect opt-in feedback and report retention without invented metrics
@@ -26,6 +27,6 @@ No broad promotion or stable claims until real-render verification. The GitHub s
 ## Experimental backends (not Flutter stable release gates)
 
 - [x] Real macOS SwiftUI fixture integration passed and PNG artifacts uploaded (runs 46963279215 and 46982492783)
-- [ ] SwiftUI screenshot visually inspected
+- [x] SwiftUI screenshot visually inspected (see VERIFICATION-EVIDENCE.md)
 - [ ] Real Linux Compose/Paparazzi fixture integration passes and PNG inspected
 - [ ] React Native offscreen feasibility established with actual rendered native view

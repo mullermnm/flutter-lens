@@ -7,3 +7,7 @@
 - Distribution: npm, skills.sh, MCP Registry and community launch after verification.
 
 No release dates or compatibility guarantees are implied.
+
+### Current milestone
+
+Flutter and standalone SwiftUI examples have produced real PNGs in CI and been visually reviewed. The cross-platform unit matrix and package workflow passed on commit 95fe322. Compose fixture compilation fix is pending verification. React Native remains a licensing and integration research task (see REACT-NATIVE-RESEARCH.md). Complete live coding-agent verification and account-authorized publication before marketing.

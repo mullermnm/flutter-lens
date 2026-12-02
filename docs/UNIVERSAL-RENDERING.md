@@ -5,7 +5,7 @@ Goal: one local PNG contract for different UI frameworks, no synthetic screensho
 | Backend | Approach | Status |
 | --- | --- | --- |
 | Flutter | flutter test + RepaintBoundary | Linux real-render CI passed |
-| SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental; macOS PNG capture passed twice (runs 46963279215 and 46982492783); visual review pending |
+| SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental; macOS PNG capture passed twice (runs 46963279215 and 46982492783); example visual review passed (see VERIFICATION-EVIDENCE.md) |
 | Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental; SDK provisioning passed; test Kotlin compilation failed on AWT imports; isolated report-writer fix pending verification |
 | React Native | Investigate supported offscreen native renderers | Research; no adapter yet |
 
@@ -31,4 +31,4 @@ MCP uses framework: compose, gradleTask and testClass. Native Compose setup is e
 
 ## Next
 
-React Native's general native view tree is platform-bound; do not pretend browser rendering or Skia-only canvases are equivalent. Require verified offscreen rendering before exposing either as supported.
+See [React Native backend research](REACT-NATIVE-RESEARCH.md) for a promising Fabric → Android Layoutlib approach, upstream licensing and distribution blockers, and acceptance criteria. Do not pretend browser rendering or Skia-only canvases are equivalent to native view rendering.
