@@ -8,3 +8,5 @@ Evidence recorded from GitHub Actions, 2026-12-03:
 - Real client visual review and package/registry publication are still open.
 
 Artifacts are captured from actual code, not mockups. A successful integration test establishes PNG generation, not visual fidelity.
+
+- Run [46983527623](https://github.com/mullermnm/flutter-lens/actions/runs/46983527623): all six required Flutter release jobs passed, including all three OS unit jobs, actual skill installation, Flutter rendering and release-package (official MCP validation and packed CLI/MCP smoke). The experimental Compose job provisioned the SDK and compiled app code, but Android Kotlin test compilation could not resolve java.awt.image or javax.imageio. The fixture now uses Paparazzi's built-in writer in an isolated output directory; rerun required.

@@ -6,7 +6,7 @@ Goal: one local PNG contract for different UI frameworks, no synthetic screensho
 | --- | --- | --- |
 | Flutter | flutter test + RepaintBoundary | Linux real-render CI passed |
 | SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental; macOS PNG capture passed twice (runs 46963279215 and 46982492783); visual review pending |
-| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental; CI stopped before compilation because sdkmanager was missing; explicit SDK provisioning added |
+| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental; SDK provisioning passed; test Kotlin compilation failed on AWT imports; isolated report-writer fix pending verification |
 | React Native | Investigate supported offscreen native renderers | Research; no adapter yet |
 
 ## SwiftUI prototype
@@ -21,7 +21,7 @@ The MCP render_screen tool accepts framework: swiftui, fixture and optional sour
 
 ## Compose prototype
 
-Requires Linux/macOS, Java 17, Android SDK 34, and a project configured for Paparazzi. The example pins Paparazzi 1.3.4, Gradle 8.7, AGP 8.3.2 and Kotlin 1.9.24; compatibility with newer versions is not verified. A dedicated test uses Paparazzi's SnapshotHandler to write a fresh PNG to FLUTTER_LENS_PNG, using the supplied width, height, pixel ratio and theme environment variables. No golden baseline is recorded. The normal Gradle unit test task is run with a precise class filter. The wrapper is preferred; the example can use Gradle 8.7 on PATH. See examples/compose/app/src/test/java/example/lens/LensPreviewTest.kt.
+Requires Linux/macOS, Java 17, Android SDK 34, and a project configured for Paparazzi. The example pins Paparazzi 1.3.4, Gradle 8.7, AGP 8.3.2 and Kotlin 1.9.24; compatibility with newer versions is not verified. A dedicated test uses Paparazzi's built-in HtmlReportWriter in a fresh temporary directory and copies its single PNG to FLUTTER_LENS_PNG, using the supplied width, height, pixel ratio and theme environment variables. It rejects record/verify modes and never selects an existing report image. No golden baseline is recorded. The normal Gradle unit test task is run with a precise class filter. The wrapper is preferred; the example can use Gradle 8.7 on PATH. See examples/compose/app/src/test/java/example/lens/LensPreviewTest.kt.
 
 ```sh
 node bin/lens.mjs render --root examples/compose --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.lens.LensPreviewTest --pixel-ratio 1
