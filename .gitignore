@@ -1,0 +1,7 @@
+node_modules/
+.dart_tool/
+build/
+render-artifacts/
+*.png
+*.tgz
+examples/basic/pubspec.lock

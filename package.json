@@ -1,0 +1,31 @@
+{
+  "name": "flutter-lens-dev",
+  "version": "0.1.0-alpha.1",
+  "description": "Headless Flutter screenshots for coding agents",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "flutter-lens": "bin/lens.mjs",
+    "flutter-lens-mcp": "bin/mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test test/unit.test.mjs",
+    "test:flutter": "node --test test/flutter.test.mjs",
+    "lint": "node --check bin/lens.mjs && node --check bin/mcp.mjs && node --check src/flutter.mjs && node --check src/core.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mullermnm/flutter-lens.git"
+  }
+}
