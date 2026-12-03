@@ -36,3 +36,14 @@ test('real responsive preview matrix writes distinct PNGs and manifest',{timeout
  assert.equal(result.ok,true,JSON.stringify(result));assert.deepEqual(result.results.map(x=>x.dimensions),[{width:390,height:844},{width:360,height:800}]);
  if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});for(const shot of result.results)await cp(shot.path,path.join(process.env.LENS_ARTIFACT_DIR,'matrix-'+shot.device+'-'+shot.theme+'.png'));}
 });
+
+test('actual Flutter render tree detects deliberately truncated text',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-diagnostic-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const result=await render({root,trusted:true,file:'lib/diagnostics.dart',widget:'DiagnosticsPage',pixelRatio:1,diagnostics:true});
+ assert.ok(result.diagnostics.findings.some(x=>x.kind==='text-truncated'),JSON.stringify(result.diagnostics));
+ assert.equal(result.provenance.sourceSha256.length,64);assert.equal(result.imageSha256.length,64);
+ assert.equal(result.diagnostics.coordinateSpace,'logical-pixels');
+ if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'diagnostic-example.png'),result.image);await writeFile(path.join(dir,'diagnostic-example.json'),JSON.stringify(result.diagnostics,null,2));}
+});

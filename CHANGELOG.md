@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.6 (unreleased)
+
+- Bound MCP input and request queue; support cancellation and subprocess cleanup; verify official SDK client interoperability.
+- Fix dashboard dark-mode contrast discovered by visual review.
+- Read-only Flutter fixture planning with conservative constructor and dependency hints.
+- Opt-in actual render-tree text truncation and semantic tap-target diagnostics, bounded and without copying text content.
+- Source and screenshot hashes, renderer version and duration metadata.
+- React Native research implementations merged into main; not published as general React Native support.
+
 ## 0.1.0-alpha.5 (development, unreleased)
 
 - Add responsive render batches, timing, manifest, and confined optional MCP screenshot persistence.

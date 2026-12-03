@@ -17,6 +17,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm pack --dry-run
+      - name: Official MCP SDK client interoperability
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          npm install --no-save --ignore-scripts --no-package-lock @modelcontextprotocol/sdk@1.32.2
+          node test/mcp-sdk-smoke.mjs
       - name: SwiftUI actual render (experimental)
         if: matrix.os == 'macos-latest'
         continue-on-error: true
@@ -48,7 +53,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: actual-rendered-screens
-          path: render-artifacts/*.png
+          path: |
+            render-artifacts/*.png
+            render-artifacts/*.json
           if-no-files-found: error
 
   install-skill:
@@ -178,5 +185,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: flutter-render-${{ matrix.os }}
-          path: render-artifacts/*.png
+          path: |
+            render-artifacts/*.png
+            render-artifacts/*.json
           if-no-files-found: error

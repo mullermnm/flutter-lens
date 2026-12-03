@@ -1,6 +1,7 @@
 import {flutterAdapter} from './flutter.mjs';
 import {swiftuiAdapter} from './swiftui.mjs';
 import {composeAdapter} from './compose.mjs';
+import {createHash} from 'node:crypto';
 import {checkPng} from './core.mjs';
 
 export const adapters=new Map([[flutterAdapter.id,flutterAdapter],[swiftuiAdapter.id,swiftuiAdapter],[composeAdapter.id,composeAdapter]]);
@@ -14,10 +15,15 @@ export function adapterFor(id='flutter'){const a=adapters.get(id);if(!a)throw ne
 export async function render(input,options){
   const start=performance.now();
   const adapter=adapterFor(input.framework);
-  const result=await adapter.render(input,options);
+  const signal=options?.signal;
+  if(signal?.aborted)throw new Error('Render cancelled.');
+  const {run}=await import('./core.mjs');
+  const runner=options?.runner??run;
+  const result=await adapter.render(input,{...options,runner:(command,args,config)=>runner(command,args,{...config,signal})});
+  if(signal?.aborted)throw new Error('Render cancelled.');
   if(result.framework!==adapter.id||result.mimeType!=='image/png'||!Buffer.isBuffer(result.image)||!Array.isArray(result.warnings))throw new Error('Invalid renderer response.');
   const size=checkPng(result.image);
   if(size.width!==result.dimensions?.width||size.height!==result.dimensions?.height)throw new Error('Renderer metadata does not match PNG dimensions.');
-  return {...result,elapsedMs:Math.round(performance.now()-start)};
+  return {...result,imageSha256:createHash('sha256').update(result.image).digest('hex'),rendererVersion:'0.1.0-alpha.6',elapsedMs:Math.round(performance.now()-start)};
 }
 export async function discover(input){return adapterFor(input.framework).discover(input);}

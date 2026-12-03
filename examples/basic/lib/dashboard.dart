@@ -3,7 +3,7 @@ class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfff3f6f7),
+    backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff161e20) : const Color(0xfff3f6f7),
     appBar: AppBar(title: const Text('Dashboard')),
     body: Padding(padding: const EdgeInsets.all(24), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,5 +1,6 @@
 import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath,rmdir} from 'node:fs/promises';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {projectRoot,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
 const ident=/^[A-Z][A-Za-z0-9_]*$/;
@@ -21,7 +22,7 @@ export async function sdkMaterialFonts(root){
     return found;
   }catch{return {};}
 }
-export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER'}){
+export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput}){
   const expression=fixture?'preview.buildPreview()':'preview.'+widget+'()';
   const target=fixture?'target':'MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(brightness: Brightness.'+(dark?'dark':'light')+(fontFile?", fontFamily: 'LensPreview'":"")+'), home: target)';
   return [
@@ -30,6 +31,7 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
     "import 'package:flutter_test/flutter_test.dart';","import "+dartString(importUri)+" as preview;",
     "void main() { testWidgets('Flutter Lens capture', (tester) async {",
     "tester.view.devicePixelRatio = "+v.pixelRatio+";",
+    diagnosticsOutput?"final semantics = tester.ensureSemantics(); try {":"",
     "tester.view.physicalSize = const Size("+v.width*v.pixelRatio+", "+v.height*v.pixelRatio+");",
     "addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);",
     "await tester.runAsync(() async {",
@@ -44,12 +46,28 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
     "await tester.pumpWidget(RepaintBoundary(key: key, child: "+target+"));",
     "await tester.pump(); await tester.pump(const Duration(milliseconds: "+settleMs+"));",
     "final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;",
+    diagnosticsOutput?[
+      "final items = <Map<String, Object?>>[]; final seenSemantics = <int>{}; int scanned = 0;",
+      "void inspect(RenderObject node) { if (++scanned > 20000 || items.length >= 300) return;",
+      "if (node is RenderBox && node.hasSize && node.attached) {",
+      "final rect = MatrixUtils.transformRect(node.getTransformTo(boundary), Offset.zero & node.size);",
+      "if (rect.isFinite && rect.width > 0 && rect.height > 0 && rect.overlaps(Offset.zero & boundary.size)) {",
+      "final bounds = {'x': rect.left, 'y': rect.top, 'width': rect.width, 'height': rect.height};",
+      "if (node is RenderParagraph && node.didExceedMaxLines) items.add({'kind':'text-truncated','bounds':bounds,'confidence':'render-engine','note':'Paragraph exceeds its configured line limit; may be intentional.'});",
+      "final semantic = node.debugSemantics; if (semantic != null && seenSemantics.add(semantic.id)) {",
+      "final data = semantic.getSemanticsData();",
+      "if (data.hasAction(ui.SemanticsAction.tap) && (rect.width < 48 || rect.height < 48)) items.add({'kind':'small-tap-target','bounds':bounds,'confidence':'heuristic','note':'Semantic tap node render bounds below 48 logical pixels; verify actual hit area.'});",
+      "if (data.hasAction(ui.SemanticsAction.tap) && data.label.trim().isEmpty) items.add({'kind':'unlabeled-tap-target','bounds':bounds,'confidence':'heuristic','note':'Tap node has empty semantics label; verify merged semantics.'});",
+      "} } } node.visitChildren(inspect); } inspect(boundary);",
+      "File("+dartString(diagnosticsOutput)+").writeAsStringSync(jsonEncode({'schemaVersion':1,'scanned':scanned,'truncated':scanned>20000||items.length>=300,'findings':items,'coordinateSpace':'logical-pixels'}));"
+    ].join('\n'):"",
     "await tester.runAsync(() async { final image = await boundary.toImage(pixelRatio: "+v.pixelRatio+");",
     "try { final bytes = await image.toByteData(format: ui.ImageByteFormat.png);",
     "if (bytes == null) throw StateError('PNG encoding failed');",
     "File("+dartString(output)+").writeAsBytesSync(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));",
     "} finally { image.dispose(); } });",
     "final error = tester.takeException(); if (error != null) throw StateError('Flutter render exception: '+error.toString());",
+    diagnosticsOutput?"} finally { semantics.dispose(); }":"",
     "}); }"
   ].join('\n');
 }
@@ -64,6 +82,7 @@ export async function render(input,{runner=run}={}){
   if(!fixture&&!ident.test(input.widget??''))throw new Error('Provide a public widget class name.');
   if(!fixture&&!within(path.join(root,'lib'),file))throw new Error('Widget source must be under lib/.');
   const viewport=normalizeViewport(input),settleMs=input.settleMs??300;
+  if(input.diagnostics!==undefined&&typeof input.diagnostics!=='boolean')throw new Error('diagnostics must be boolean.');
   if(!Number.isInteger(settleMs)||settleMs<0||settleMs>10000)throw new Error('Invalid settleMs.');
   if(input.theme!==undefined&&!['light','dark'].includes(input.theme))throw new Error('Invalid theme.');
   const fontFile=input.fontFile?await resolveInside(root,input.fontFile):undefined;
@@ -73,14 +92,16 @@ export async function render(input,{runner=run}={}){
   if(await realpath(testRoot)!==testRoot)throw new Error('Symlinked test directory is not supported.');
   const tmp=await mkdtemp(path.join(testRoot,'lens_'));
   try{
-    const testFile=path.join(tmp,'capture_test.dart'),png=path.join(tmp,'capture.png');
+    const testFile=path.join(tmp,'capture_test.dart'),png=path.join(tmp,'capture.png'),diagnosticsOutput=input.diagnostics?path.join(tmp,'diagnostics.json'):undefined;
     const pub=await readFile(path.join(root,'pubspec.yaml'),'utf8'),pkg=pub.match(/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m)[1];
     const importUri=within(path.join(root,'lib'),file)?'package:'+pkg+'/'+path.relative(path.join(root,'lib'),file).split(path.sep).join('/'):path.relative(tmp,file).split(path.sep).join('/');
-    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png}),{flag:'wx'});
+    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput}),{flag:'wx'});
     await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000});
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB. Choose a smaller viewport.');
     const image=await readFile(png),dimensions=checkPng(image);
     if(dimensions.width!==Math.ceil(viewport.width*viewport.pixelRatio)||dimensions.height!==Math.ceil(viewport.height*viewport.pixelRatio))throw new Error('Unexpected capture dimensions.');
-    return {image,mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
+    const diagnostics=diagnosticsOutput?JSON.parse(await readFile(diagnosticsOutput,'utf8')):undefined;
+    const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
+    return {image,...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
 }
