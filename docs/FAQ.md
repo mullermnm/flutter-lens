@@ -30,6 +30,12 @@ Yes. Alpha 8 provides actual screenshot comparison and bounded layout findings. 
 
 General React Native is not supported. SwiftUI/macOS and Compose are experimental fixture backends. Flutter is the main supported preview backend.
 
+## How does Lens compare with device and emulator tools?
+
+[Marionette](https://github.com/leancodepl/marionette_mcp), [dusk](https://github.com/fluttersdk/dusk) and [fdb](https://pub.dev/packages/fdb) drive running apps. Choose those when verifying native integration, full navigation or device behavior. [print_widget](https://github.com/ulisseshen/print_widget) also targets agent-oriented widget screenshots and comparison; evaluate both against your own workflow. Lens focuses on local widget-test previews, explicit fixtures, bounded diagnostics and portable agent-skill packaging. Neither unique headless support nor superior performance is claimed.
+
+For a reproducible evaluation of agent usefulness, see [the live-agent benchmark protocol](ADOPTION-BENCHMARK.md). Real agent adoption and comparative performance are still unmeasured.
+
 ## Report your real workflow
 
 [Share real project feedback](https://github.com/mullermnm/flutter-lens/issues/new?template=agent-feedback.yml) or [request a feature](https://github.com/mullermnm/flutter-lens/issues/new?template=feature.yml). Please keep private data out of issues.
