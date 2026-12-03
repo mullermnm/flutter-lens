@@ -1,6 +1,10 @@
 # Publishing Flutter Lens
 
-## Current release — Alpha 9
+## Current release — Alpha 10
+
+[GitHub Alpha 10 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.10) was published after all twelve checks passed in [main verification 47218971452](https://github.com/mullermnm/flutter-lens/actions/runs/47218971452). Source commit: `faaabd49b13a5c7f942aa7a5772cd4ef15c54013`. Tarball SHA-256: `fee12946bb98138c089449c8ecb30c90e23b8b7b02b15439fe5b17d5a1822707`. The release provides Flutter dependency checks, Dart Pub workspace support and `flutter-lens --version`. The npm `next` tag and official MCP Registry still serve Alpha 6.
+
+## Previous release — Alpha 9
 
 [GitHub Alpha 9 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.9) was published after all twelve checks passed in [main verification 47199341563](https://github.com/mullermnm/flutter-lens/actions/runs/47199341563). Source commit: `77d162c5ea0db31d4c63acbd120db2ebfa974695`. Tarball SHA-256: `7230bf9ec884271673d1b5bf176378556e45f2252ad55f2da1bd9ce895358c12`. It adds project-local render locking, selected-input fingerprints, and actionable failure recovery. The npm `next` tag still serves Alpha 6.
 
