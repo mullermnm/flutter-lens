@@ -1,0 +1,13 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Flutter visual review",
+      "description": "Actual local Flutter screenshots, interaction and visual verification for coding agents.",
+      "skills": [
+        "flutter-lens"
+      ]
+    }
+  ]
+}

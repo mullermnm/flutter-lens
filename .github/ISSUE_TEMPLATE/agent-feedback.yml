@@ -1,0 +1,63 @@
+name: Real project feedback
+description: Tell us what happened when using Flutter Lens with a real coding agent.
+title: "[Feedback]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you. Please report your real experience, including failures. Do not include secrets, private code, or private screenshots."
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Coding agent
+      options:
+        - Claude Code
+        - Codex
+        - Cursor
+        - Antigravity
+        - Other / CLI only
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Agent, Flutter, Node, OS and Lens version
+      placeholder: "Agent/version, Flutter version, Node version, OS, Lens tag/commit"
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: What were you trying to accomplish?
+      description: Describe the UI task, existing workflow, and what you expected.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Furthest successful stage
+      options:
+        - Could not install
+        - Installed, but agent did not select it
+        - Selected, but render failed
+        - PNG generated, but agent did not inspect it
+        - Agent inspected actual PNG
+        - Agent corrected and re-rendered UI
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and blockers
+      description: "Minimal nonprivate fixture, command, screenshot or error. Optional elapsed time and number of iterations. Please identify whether selection was automatic."
+  - type: dropdown
+    id: reuse
+    attributes:
+      label: Have you used Lens on another UI task?
+      options:
+        - Yes
+        - Not yet
+        - No, I returned to another workflow
+  - type: textarea
+    id: next
+    attributes:
+      label: What would make this useful enough to keep using?

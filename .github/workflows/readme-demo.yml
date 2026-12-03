@@ -1,0 +1,79 @@
+name: Generate verified README demo
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/demo/**', '.github/workflows/readme-demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: readme-demo
+  cancel-in-progress: false
+jobs:
+  render-demo:
+    if: github.repository == 'mullermnm/flutter-lens' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install demo-only tools
+        run: |
+          python -m pip install Pillow==11.3.0
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - name: Fetch exact released renderer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.1.0-alpha.7 --repo "$GITHUB_REPOSITORY" --pattern '*.tgz' --dir "$RUNNER_TEMP/lens-release"
+          echo "1b95ff9ca19c6364cd87718f8249cb606d4a6914c4d69af6a95419d793571ff7  $RUNNER_TEMP/lens-release/flutter-lens-dev-0.1.0-alpha.7.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/lens-release/flutter-lens-dev-0.1.0-alpha.7.tgz" -C "$RUNNER_TEMP/lens-release"
+      - name: Render, fix, compare and assemble demonstration
+        run: |
+          node scripts/demo/render-demo.mjs "$RUNNER_TEMP/lens-release/package/bin/lens.mjs" "$RUNNER_TEMP/demo"
+          python scripts/demo/compose-demo.py "$RUNNER_TEMP/demo"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-readme-demo
+          path: ${{ runner.temp }}/demo
+          if-no-files-found: error
+  stage-demo-assets:
+    needs: render-demo
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-readme-demo
+          path: generated
+      - name: Stage reviewed candidate assets on a separate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p docs/assets/demo
+          for file in before.png after.png diff.png demo.gif evidence.json; do
+            test -s "generated/$file"
+            cp "generated/$file" "docs/assets/demo/$file"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "docs/generated-demo-$GITHUB_RUN_ID"
+          git add docs/assets/demo
+          git commit -m "docs: add real Flutter render walkthrough evidence"
+          git push origin HEAD
+          echo "Review candidate docs/generated-demo-$GITHUB_RUN_ID before merging."

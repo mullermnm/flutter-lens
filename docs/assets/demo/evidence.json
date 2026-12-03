@@ -1,0 +1,21 @@
+{
+  "release": "0.1.0-alpha.7",
+  "fixture": "scripts/demo/lens_demo.dart",
+  "command": "flutter-lens render --trusted --file lib/lens_demo.dart --widget LensDemoPage --pixel-ratio 1 --diagnostics",
+  "edit": {
+    "before": "SizedBox(width: 90, child: Text(...))",
+    "after": "Expanded(child: Text(...))"
+  },
+  "before": {
+    "sha256": "aeb6fcc20a7eb96159f5e508f5b02351a213e6122e0b1f50a46679f52bf58d0c",
+    "truncations": 1
+  },
+  "after": {
+    "sha256": "1c1328b871c6130853be4225a6a6da087f06ca6bc4c1ca0ebe3e334c55071215",
+    "truncations": 0
+  },
+  "comparison": {
+    "changedPixels": 545
+  },
+  "diffSha256": "bc2f3c77739b6741f79b749da77bccd9452edc47a07df63a16a31c6fe81519ca"
+}
