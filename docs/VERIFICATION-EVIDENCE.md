@@ -38,3 +38,7 @@ PR #16 merged at d74c91d1f2e70fbbb52b6bfdcc0005fe1c01c365. All nine jobs passed 
 ## Public GitHub prerelease
 
 [Release workflow 47156556583](https://github.com/mullermnm/flutter-lens/actions/runs/47156556583) succeeded. The [public release](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) contains the exact approved tarball and server.json. GitHub reports the approved SHA-256 digest 4bcb2941d382a78bc71e41f942723d16cd9540181b767f525c195ef1b9836272 for the tarball. The public GitHub release does not establish npm publication or MCP Registry registration.
+
+## Alpha 7 public GitHub prerelease
+
+All twelve main verification jobs passed in [47175216073](https://github.com/mullermnm/flutter-lens/actions/runs/47175216073), including actual Flutter rendering on Linux, Windows and macOS, four agent install/render jobs, and release packaging. [Release workflow 47178914702](https://github.com/mullermnm/flutter-lens/actions/runs/47178914702) created the immutable [Alpha 7 release](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.7). Tarball SHA-256: `1b95ff9ca19c6364cd87718f8249cb606d4a6914c4d69af6a95419d793571ff7`. Live agent behavior is not established by this installation matrix. npm and MCP Registry publication remain blocked by npm authorization (retry 47179607480).
