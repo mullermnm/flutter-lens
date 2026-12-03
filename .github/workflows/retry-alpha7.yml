@@ -1,0 +1,28 @@
+name: Retry frozen Alpha 7 npm publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retry-alpha7.yml']
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: retry-alpha7
+  cancel-in-progress: false
+jobs:
+  retry:
+    if: github.repository == 'mullermnm/flutter-lens'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: '47175216073'
+      VERIFIED_SHA: a3c8cadf2d6fe5466d0b562bb30dec0325f6b831
+    steps:
+      - name: Confirm reviewed source and immutable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$VERIFIED_SHA" '.head_sha == $sha and .head_branch == "main" and .conclusion == "success"'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0-alpha.7" --jq .object.sha)" = "$VERIFIED_SHA"
+          gh release view v0.1.0-alpha.7 --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref main -f verify_run_id="$RUN_ID" -f mode=npm-and-registry -f approve_alpha_release=true
