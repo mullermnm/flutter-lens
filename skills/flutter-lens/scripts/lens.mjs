@@ -7,11 +7,12 @@ import {render,discover,frameworks} from './index.mjs';
 import {devices,projectRoot,run} from './core.mjs';
 import {readPng,inspectPng,comparePng} from './png.mjs';
 import {renderMatrix} from './artifacts.mjs';
+import {review,renderCases} from './review.mjs';
 import {planFlutter} from './flutter-plan.mjs';
-const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens plan --file lib/page.dart --widget Page\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens matrix --trusted --file lib/page.dart --widget MyPage [--variants phone:light,compact:dark] [--out-dir new-folder]\nflutter-lens inspect --file preview.png\nflutter-lens compare --before baseline.png --after preview.png [--out diff.png] [--threshold 8]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift\nflutter-lens render --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.LensPreviewTest';
+const usage='flutter-lens review --trusted --file lib/page.dart --widget Page --reference design.png [--out-dir new-folder]\nflutter-lens cases --trusted --cases test/previews.json [--out-dir new-folder]\nflutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens plan --file lib/page.dart --widget Page\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage --scenario test/steps.json\nflutter-lens matrix --trusted --file lib/page.dart --widget MyPage [--variants phone:light,compact:dark] [--out-dir new-folder]\nflutter-lens inspect --file preview.png\nflutter-lens compare --before baseline.png --after preview.png [--out diff.png] [--threshold 8]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift\nflutter-lens render --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.LensPreviewTest';
 try{
  const [command,...args]=process.argv.slice(2);if(!command||command==='--help'||command==='help'){console.log(usage);process.exit(0);}
- const {values:v}=parseArgs({args,options:{diagnostics:{type:'boolean'},variants:{type:'string'},'out-dir':{type:'string'},before:{type:'string'},after:{type:'string'},threshold:{type:'string'},framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},'gradle-task':{type:'string'},'test-class':{type:'string'},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
+ const {values:v}=parseArgs({args,options:{reference:{type:'string'},cases:{type:'string'},elements:{type:'boolean'},'include-text':{type:'boolean'},'text-scale':{type:'string'},direction:{type:'string'},'safe-area':{type:'string'},scenario:{type:'string'},diagnostics:{type:'boolean'},variants:{type:'string'},'out-dir':{type:'string'},before:{type:'string'},after:{type:'string'},threshold:{type:'string'},framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},'gradle-task':{type:'string'},'test-class':{type:'string'},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
  if(command==='plan'){
   if(v.framework!=='flutter')throw new Error('plan currently supports Flutter.');
   console.log(JSON.stringify(await planFlutter(v),null,2));
@@ -35,11 +36,22 @@ try{
  else if(command==='devices')console.log(JSON.stringify(devices,null,2));
  else if(command==='matrix'){
   const n=k=>v[k]===undefined?undefined:Number(v[k]);
-  const manifest=await renderMatrix({...v,sources:v.source,gradleTask:v['gradle-task'],testClass:v['test-class'],width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file'],outDir:v['out-dir']});
+  const manifest=await renderMatrix({...v,sources:v.source,gradleTask:v['gradle-task'],testClass:v['test-class'],width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file'],includeText:v['include-text'],textScale:n('text-scale'),safeArea:v['safe-area']===undefined?undefined:v['safe-area'].split(',').map(Number),outDir:v['out-dir']});
   console.log(JSON.stringify(manifest,null,2));if(!manifest.ok)process.exitCode=1;
+ }else if(command==='cases'){
+  const manifest=await renderCases({root:v.root,trusted:v.trusted,cases:v.cases,outDir:v['out-dir']});console.log(JSON.stringify(manifest,null,2));if(!manifest.ok)process.exitCode=1;
+ }else if(command==='review'){
+  if(v.framework!=='flutter')throw new Error('review currently supports Flutter.');
+  const n=k=>v[k]===undefined?undefined:Number(v[k]);
+  const {image,diff,...report}=await review({...v,reference:v.reference,threshold:n('threshold'),width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file'],includeText:v['include-text'],textScale:n('text-scale'),safeArea:v['safe-area']===undefined?undefined:v['safe-area'].split(',').map(Number)});
+  const dir=v['out-dir']?path.resolve(v['out-dir']):await mkdtemp(path.join(os.tmpdir(),'lens-review-'));
+  if(v['out-dir'])await (await import('node:fs/promises')).mkdir(dir);
+  const current=path.join(dir,'current.png');await writeFile(current,image,{flag:'wx'});
+  const diffPath=diff?path.join(dir,'diff.png'):undefined;if(diff)await writeFile(diffPath,diff,{flag:'wx'});
+  const result={...report,current,diffPath};await writeFile(path.join(dir,'review.json'),JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(result,null,2));if(report.comparisonError)process.exitCode=1;
  }else if(command==='render'){
   const n=k=>v[k]===undefined?undefined:Number(v[k]);
-  const {image,...info}=await render({...v,sources:v.source,gradleTask:v['gradle-task'],testClass:v['test-class'],width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file']});
+  const {image,...info}=await render({...v,sources:v.source,gradleTask:v['gradle-task'],testClass:v['test-class'],width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file'],includeText:v['include-text'],textScale:n('text-scale'),safeArea:v['safe-area']===undefined?undefined:v['safe-area'].split(',').map(Number)});
   const output=v.out??path.join(await mkdtemp(path.join(os.tmpdir(),'flutter-lens-')),'preview.png');
   await writeFile(output,image,{flag:'wx'});console.log(JSON.stringify({...info,path:path.resolve(output)},null,2));
  }else throw new Error('Unknown command.\n'+usage);

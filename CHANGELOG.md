@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.7 — development
+
+- Skill-first, agent-independent Flutter UI verification completion gate.
+- Explicit all-agent and primary four-agent installation commands, project rule and CLI fallback.
+- Actual skill installation and rendering matrix for Codex, Claude Code, Cursor and Antigravity (CI verification pending).
+- Bounded runtime widget geometry snapshots, optional text labels, text scale, RTL and synthetic safe-area previews.
+- Bounded Flutter widget-test interactions and final-state PNG capture; real integration test pending.
+- Reference review and bounded reusable state/animation-time case manifests, with measured timings and partial failure reporting.
+- Alpha 6 remains the frozen public release; this version is not yet published.
+
+
 ## 0.1.0-alpha.6 (unreleased)
 
 - Bound MCP input and request queue; support cancellation and subprocess cleanup; verify official SDK client interoperability.

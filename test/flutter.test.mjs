@@ -47,3 +47,24 @@ test('actual Flutter render tree detects deliberately truncated text',{timeout:3
  assert.equal(result.diagnostics.coordinateSpace,'logical-pixels');
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'diagnostic-example.png'),result.image);await writeFile(path.join(dir,'diagnostic-example.json'),JSON.stringify(result.diagnostics,null,2));}
 });
+
+
+test('real Flutter interaction scenario captures changed widget state',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-interaction-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const input={root,trusted:true,file:'lib/interaction.dart',widget:'InteractionPage',pixelRatio:1};
+ const before=await render(input);
+ const after=await render({...input,elements:true,steps:[{action:'tap',key:'show-details'},{action:'expectPresent',text:'Balance: 2400 ETB'}]});
+ assert.equal(after.scenario.completed,2);
+ assert.ok(after.elements.elements.some(n=>n.key==='show-details'&&n.bounds.width>0));
+ assert.equal(after.elements.textIncluded,false);assert.ok(after.elements.elements.every(n=>!Object.hasOwn(n,'text')));
+ const scaled=await render({...input,elements:true,includeText:true,textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]});
+ assert.ok(scaled.elements.elements.some(n=>n.text==='Show details'));assert.notEqual(scaled.imageSha256,before.imageSha256);
+ assert.notEqual(before.imageSha256,after.imageSha256);
+ await writeFile(path.join(root,'reference.png'),before.image);
+ const {review}=await import('../skills/flutter-lens/scripts/review.mjs');
+ const reviewed=await review({...input,reference:'reference.png',steps:[{action:'tap',key:'show-details'}]});
+ assert.ok(reviewed.comparison.changedPixels>0);assert.ok(reviewed.diff);
+ if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-before.png'),before.image);await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-after.png'),after.image);}
+});

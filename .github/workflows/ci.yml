@@ -59,6 +59,18 @@ jobs:
           if-no-files-found: error
 
   install-skill:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - agent: codex
+            skill_path: .agents/skills/flutter-lens
+          - agent: claude-code
+            skill_path: .claude/skills/flutter-lens
+          - agent: cursor
+            skill_path: .agents/skills/flutter-lens
+          - agent: antigravity
+            skill_path: .agents/skills/flutter-lens
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +81,9 @@ jobs:
         with:
           channel: stable
       - name: Install the actual skill into an isolated project
+        env:
+          TARGET_AGENT: ${{ matrix.agent }}
+          SKILL_PATH: ${{ matrix.skill_path }}
         shell: bash
         run: |
           set -euo pipefail
@@ -76,9 +91,11 @@ jobs:
           cp -R "$GITHUB_WORKSPACE/examples/basic/." "$sandbox/"
           cd "$sandbox"
           git init -q
-          npx --yes skills add "$GITHUB_WORKSPACE" --skill flutter-lens -a codex -y
-          script="$(find . -type f -path '*/flutter-lens/scripts/lens.mjs' -print -quit)"
-          test -n "$script"
+          npx --yes skills@1.10.0 add "$GITHUB_WORKSPACE" --skill flutter-lens -a "$TARGET_AGENT" --copy -y
+          test -f "$SKILL_PATH/SKILL.md"
+          test -f "$SKILL_PATH/references/project-rule.md"
+          script="$SKILL_PATH/scripts/lens.mjs"
+          test -f "$script"
           flutter pub get
           node "$script" doctor --root .
           node "$script" discover --root .
@@ -88,7 +105,7 @@ jobs:
           cp preview.png "$GITHUB_WORKSPACE/render-artifacts/installed-skill.png"
       - uses: actions/upload-artifact@v4
         with:
-          name: installed-skill-render
+          name: installed-skill-render-${{ matrix.agent }}
           path: render-artifacts/installed-skill.png
           if-no-files-found: error
 

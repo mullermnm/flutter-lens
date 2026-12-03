@@ -18,7 +18,7 @@ test('untrusted execution and invalid class blocked',async t=>{const root=await 
 test('mocked subprocess failure cleans generated test',async t=>{const root=await setup(t);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{runner:async(command,args)=>{assert.equal(command,'flutter');assert.match(await readFile(path.join(root,args.at(-1)),'utf8'),/preview.HomePage/);throw new Error('mock failure');}}),/mock failure/);assert.ok(!(await readdir(root)).includes('test'));});
 test('mocked successful render plumbing (not real pixels)',async t=>{const root=await setup(t);const result=await render({root,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1},{runner:async(cmd,args)=>{const file=path.join(root,args.at(-1));const fake=solid(100,100);await writeFile(path.join(path.dirname(file),'capture.png'),fake);}});assert.equal(result.mimeType,'image/png');assert.deepEqual(result.dimensions,{width:100,height:100});assert.ok(!(await readdir(root)).includes('test'));});
 test('unsupported adapters are not advertised as implemented',()=>assert.throws(()=>adapterFor('react-native'),/Unsupported/));
-test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,7);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
+test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,8);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
 test('installed skill is self-contained without repo or node_modules',async t=>{
  const root=await setup(t);
  const {cp}=await import('node:fs/promises');
@@ -166,4 +166,43 @@ test('MCP bounds oversized messages and remains available',async t=>{
  const req=JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25'}});
  const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:'x'.repeat(1024*1024+1)+'\n'+req+'\n',encoding:'utf8',timeout:10000});
  assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.match(lines[0].error.message,/1 MiB/);assert.equal(lines[1].result.serverInfo.name,'flutter-lens');
+});
+
+
+test('bounded scenario validation rejects ambiguous or unsupported actions',async()=>{
+ const {validateSteps,harness}=await import('../skills/flutter-lens/scripts/flutter.mjs');
+ assert.throws(()=>validateSteps([{action:'tap',key:'a',text:'a'}]),/exactly one/);
+ assert.throws(()=>validateSteps([{action:'pump',ms:99999}]),/2000/);
+ assert.throws(()=>validateSteps([{action:'exec',code:'no'}]),/unsupported/);
+ assert.throws(()=>validateSteps(Array(13).fill({action:'pump',ms:1})),/12 steps/);
+ const steps=validateSteps([{action:'tap',key:'show-details'},{action:'expectPresent',text:'Balance: 2400 ETB'}]);
+ const dart=harness({importUri:'package:example/interaction.dart',widget:'InteractionPage',viewport:{width:390,height:844,pixelRatio:1},steps});
+ assert.match(dart,/tester\.tap\(lensFinder0\)/);
+ assert.match(dart,/expected exactly one matching widget/);
+ assert.ok(dart.indexOf('tester.tap(lensFinder0)')<dart.indexOf('boundary.toImage'));
+});
+
+test('element inspection and environment validation are bounded and text is opt-in',async()=>{
+ const {harness,validateEnvironment}=await import('../skills/flutter-lens/scripts/flutter.mjs');
+ assert.throws(()=>validateEnvironment({textScale:100}),/textScale/);
+ assert.throws(()=>validateEnvironment({direction:'other'}),/direction/);
+ assert.throws(()=>validateEnvironment({safeArea:[0,-1,0,0]}),/safeArea/);
+ assert.throws(()=>validateEnvironment({includeText:true}),/requires elements/);
+ const opts={importUri:'package:example/page.dart',widget:'Page',viewport:{width:390,height:844,pixelRatio:1},elementsOutput:'elements.json',environment:validateEnvironment({textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]})};
+ const h=harness(opts);assert.match(h,/TextScaler.linear\(1.5\)/);assert.match(h,/TextDirection.rtl/);assert.match(h,/top: 24/);assert.match(h,/nodes.length >= 200/);assert.doesNotMatch(h,/node\['text'\] =/);
+ assert.match(harness({...opts,includeText:true}),/node\['text'\] =/);
+});
+
+test('review retains actual image on reference mismatch; cases reject path/field injection and preserve failures',async t=>{
+ const root=await setup(t);
+ const {review,renderCases,validateCases}=await import('../skills/flutter-lens/scripts/review.mjs');
+ await writeFile(path.join(root,'reference.png'),solid(2,2));
+ const renderer=async opts=>{if(opts.widget==='Bad')throw Error('fixture failed');return {image:solid(2,2),dimensions:{width:2,height:2},framework:'flutter'};};
+ const r=await review({root,trusted:true,reference:'reference.png',file:'lib/home.dart',widget:'HomePage'},{renderer});assert.equal(r.comparison.changedPixels,0);assert.ok(r.diff);
+ await writeFile(path.join(root,'wrong.png'),solid(1,1));
+ const wrong=await review({root,trusted:true,reference:'wrong.png'},{renderer});assert.ok(wrong.image);assert.match(wrong.comparisonError,/dimensions differ/);
+ assert.throws(()=>validateCases([{name:'../escape',file:'a.dart',widget:'Page'}]),/unique lowercase/);
+ assert.throws(()=>validateCases([{name:'safe',root:'..',file:'a.dart',widget:'Page'}]),/Unknown/);
+ const batch=await renderCases({root,trusted:true,outDir:path.join(root,'results'),cases:[{name:'good',file:'lib/home.dart',widget:'HomePage'},{name:'bad',file:'lib/home.dart',widget:'Bad'}]},{renderer});
+ assert.equal(batch.ok,false);assert.ok(batch.results[0].ok);assert.match(batch.results[1].error,/fixture failed/);assert.ok(batch.elapsedMs>=0);
 });
