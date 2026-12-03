@@ -53,7 +53,7 @@ After successful npm integrity verification and MCP registration, the publicatio
 
 ## GitHub-only distribution
 
-The frozen GitHub Alpha 6 workflow releases the exact reviewed artifact independently of npm credentials, after verifying its SHA-256, source commit, CI results and packaged registry metadata. It does not publish npm or MCP Registry entries. Once the [GitHub prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) exists, users may install the immutable GitHub-hosted package:
+The frozen GitHub Alpha 6 workflow releases the exact reviewed artifact independently of npm credentials, after verifying its SHA-256, source commit, CI results and packaged registry metadata. It does not publish npm or MCP Registry entries. The public [GitHub prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) is live; users may install the immutable GitHub-hosted package:
 
     npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.6/flutter-lens-dev-0.1.0-alpha.6.tgz flutter-lens doctor
 

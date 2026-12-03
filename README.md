@@ -6,11 +6,21 @@ Render actual Flutter UI to PNGs, without opening a phone, emulator or browser. 
 
 [![Verify](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **Developer preview — alpha.6 (development).** Real Flutter rendering, MCP PNG responses and skill installation passed in [Linux CI](https://github.com/mullermnm/flutter-lens/actions/runs/46934380249). All three OS unit jobs and release packaging passed in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46983527623); actual agent-client visual review remains a stable-release gate (not verified in this alpha). Do not rely on this as your only native-device test.
+> **Public developer preview — Alpha 6.** [Download the verified GitHub prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6). All nine [main CI jobs](https://github.com/mullermnm/flutter-lens/actions/runs/47095698811) passed, including actual Flutter rendering on Linux, Windows and macOS. Live agent selection and native-device parity are not yet verified.
 
 ## Actual render evidence
 
 The example Flutter screenshots and a standalone macOS SwiftUI preview were visually inspected. See [verification evidence](docs/VERIFICATION-EVIDENCE.md) for the downloadable real PNG artifacts, test results, and limitations. These are not generated mockups.
+
+## Install the verified CLI directly from GitHub
+
+No npm registry publication or manual clone is needed. From a trusted Flutter project:
+
+```sh
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.6/flutter-lens-dev-0.1.0-alpha.6.tgz flutter-lens doctor
+```
+
+For the self-contained agent skill, use the one-command skill installation below. The [release page](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) also includes the exact npm tarball and registry metadata. See [verification evidence](docs/VERIFICATION-EVIDENCE.md).
 
 ## Install — one command
 
@@ -77,17 +87,17 @@ For development only, clone the repository and run `npm run lint`, `npm test`, a
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). The implementation is inside the skill's scripts directory, with thin root CLI and module entry points. Contributions to font handling, fixture coverage, cross-platform support and real agent integration are welcome.
 
-Flutter is the first verified backend on Linux. The experimental SwiftUI/macOS adapter produced PNG screenshots in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46982492783); macOS SwiftUI is not iOS simulation. Experimental Android Compose/Paparazzi has passed actual PNG capture and visual review in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589). A separate React Native Skia canvas research prototype has passed its own test, but is not part of this alpha. General React Native rendering is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). The verified alpha release artifact and account-authorized publication steps are in [the publishing guide](docs/PUBLISHING.md). npm and MCP Registry publication are pending owner execution.
+Flutter rendering is verified on Linux, Windows and macOS. The experimental SwiftUI/macOS adapter produced PNG screenshots in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46982492783); macOS SwiftUI is not iOS simulation. Experimental Android Compose/Paparazzi has passed actual PNG capture and visual review in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589). A separate React Native Skia canvas research prototype has passed its own test, but is not part of this alpha. General React Native rendering is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). The verified alpha release artifact and account-authorized publication steps are in [the publishing guide](docs/PUBLISHING.md). The GitHub prerelease is public; npm and MCP Registry publication still require account authorization.
 
 [MIT License](LICENSE)
 
-## Development: visual regression
+## Visual regression
 
-This unreleased alpha.5 development branch adds `inspect --file preview.png` and `compare --before baseline.png --after preview.png --out diff.png --threshold 8` to the CLI, plus MCP `inspect_png` and `compare_screens`. Pixel comparison uses same-size 8-bit non-interlaced grayscale/RGB/RGBA images composited on white. It reports changed pixels, percentage, bounds and maximum/mean differences; the optional PNG highlights pixels over threshold. The validator checks CRC, critical chunks and bounded decompression. These changes require fresh CI and are not part of the verified alpha.4 artifact.
+Alpha 6 includes `inspect --file preview.png` and `compare --before baseline.png --after preview.png --out diff.png --threshold 8` to the CLI, plus MCP `inspect_png` and `compare_screens`. Pixel comparison uses same-size 8-bit non-interlaced grayscale/RGB/RGBA images composited on white. It reports changed pixels, percentage, bounds and maximum/mean differences; the optional PNG highlights pixels over threshold. The validator checks CRC, critical chunks and bounded decompression. The features passed Alpha 6 verification.
 
-Alpha.5 also adds `matrix --trusted --file lib/page.dart --widget Page --variants phone:light,compact:dark,tablet:light` with per-variant timing, PNGs and a JSON manifest. MCP `render_screen` accepts an optional `outputFile` (new project-relative PNG in an existing directory). Actual Flutter rendering is now tested on Windows/macOS as well as Linux; results for new jobs are pending.
+Alpha.5 also adds `matrix --trusted --file lib/page.dart --widget Page --variants phone:light,compact:dark,tablet:light` with per-variant timing, PNGs and a JSON manifest. MCP `render_screen` accepts an optional `outputFile` (new project-relative PNG in an existing directory). Actual Flutter rendering passed on Windows, macOS and Linux.
 
-## Alpha.6 development
+## Preview planning and diagnostics
 
 Read-only Flutter `plan` provides constructor and dependency hints. Opt-in `--diagnostics` returns bounded actual render-tree findings, not an accessibility audit. Source/PNG hashes and elapsed time are included; source hashes alone do not establish deterministic rendering. CI verifies deliberately truncated text. The React Native research code is now in the main repository under `research/` but is not installed as a supported backend.
 
