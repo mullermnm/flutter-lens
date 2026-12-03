@@ -156,3 +156,27 @@ jobs:
           name: compose-experimental-render
           path: render-artifacts/compose-preview.png
           if-no-files-found: error
+
+  flutter-host-render:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: npm run test:flutter
+        env:
+          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-render-${{ matrix.os }}
+          path: render-artifacts/*.png
+          if-no-files-found: error

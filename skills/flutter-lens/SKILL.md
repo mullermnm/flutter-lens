@@ -30,3 +30,9 @@ Resolve the absolute path to this installed SKILL.md's directory (the skill base
 ## Safety and limitations
 
 Rendering runs trusted project code with local permissions. The --trusted flag is an explicit acknowledgement, not a sandbox. Do not pass it for unknown or untrusted repositories. Respect all host approvals. Keep secrets and private screenshots local. Temporary harnesses are removed; screenshot paths remain available for inspection. Flutter widget tests may not support platform views, native plugins or production initialization without a fixture. Fonts can differ from the device. If rendering fails, provide the real diagnostic and use normal testing or a real device when appropriate.
+
+## Verify changes against a baseline
+
+If a previous screenshot of the same viewport is available, use the bundled CLI `compare --before baseline.png --after preview.png --out diff.png --threshold 8` or MCP `compare_screens` with workspace-relative PNG paths. Review the actual screenshot and highlighted diff. Pixel changes do not establish whether a design is better; use the user's reference and visual judgment. Never compare different viewport sizes as if identical. The comparison composites transparency over white and supports common non-interlaced 8-bit PNGs. `inspect --file preview.png` validates PNG integrity and reports dimensions and hash. Do not silently overwrite baseline files.
+
+For responsive verification, use `matrix --trusted --file lib/page.dart --widget Page --variants phone:light,compact:dark,tablet:light`. Read the manifest and inspect each successful PNG; report failed variants. Use a fixture instead if necessary. For successive MCP renders, use `outputFile` with a new project-relative PNG path in an existing directory; use the returned workspacePath for compare_screens. No existing image is overwritten.

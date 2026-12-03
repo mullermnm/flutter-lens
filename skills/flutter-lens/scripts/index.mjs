@@ -6,17 +6,18 @@ import {checkPng} from './core.mjs';
 export const adapters=new Map([[flutterAdapter.id,flutterAdapter],[swiftuiAdapter.id,swiftuiAdapter],[composeAdapter.id,composeAdapter]]);
 export const frameworks=Object.freeze([
   {id:'flutter',status:'preview',platforms:['linux','darwin','win32'],note:'Real Linux rendering and installed-skill integration passed in GitHub CI; other hosts pending.'},
-  {id:'swiftui',status:'experimental',platforms:['darwin'],note:'Standalone macOS SwiftUI ImageRenderer fixture passed CI; visual review pending, not iOS fidelity.'},
-  {id:'compose',status:'experimental',platforms:['linux','darwin'],note:'Explicit Paparazzi fixture; real integration verification pending.'},
+  {id:'swiftui',status:'experimental',platforms:['darwin'],note:'Standalone macOS SwiftUI example passed CI and visual review; not iOS fidelity.'},
+  {id:'compose',status:'experimental',platforms:['linux','darwin'],note:'Explicit Paparazzi example passed Linux CI and visual review.'},
   {id:'react-native',status:'planned',platforms:[],note:'No general native offscreen backend implemented.'}
 ]);
 export function adapterFor(id='flutter'){const a=adapters.get(id);if(!a)throw new Error('Unsupported framework: '+id+'. See frameworks for available and experimental backends.');return a;}
 export async function render(input,options){
+  const start=performance.now();
   const adapter=adapterFor(input.framework);
   const result=await adapter.render(input,options);
   if(result.framework!==adapter.id||result.mimeType!=='image/png'||!Buffer.isBuffer(result.image)||!Array.isArray(result.warnings))throw new Error('Invalid renderer response.');
   const size=checkPng(result.image);
   if(size.width!==result.dimensions?.width||size.height!==result.dimensions?.height)throw new Error('Renderer metadata does not match PNG dimensions.');
-  return result;
+  return {...result,elapsedMs:Math.round(performance.now()-start)};
 }
 export async function discover(input){return adapterFor(input.framework).discover(input);}

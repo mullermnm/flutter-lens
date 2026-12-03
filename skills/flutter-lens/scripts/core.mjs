@@ -1,6 +1,7 @@
 import { readFile, realpath, stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import {parsePng} from './png.mjs';
 export const devices = Object.freeze({phone:{width:390,height:844,pixelRatio:2},compact:{width:360,height:800,pixelRatio:2},tablet:{width:768,height:1024,pixelRatio:1}});
 export function within(root,file){const r=path.relative(root,file);return r!=='..'&&!r.startsWith('..'+path.sep)&&!path.isAbsolute(r);}
 export async function resolveInside(root,input){
@@ -22,12 +23,7 @@ export function normalizeViewport(input={}){
   if(!Number.isInteger(v.width)||!Number.isInteger(v.height)||v.width<100||v.height<100||v.width>1600||v.height>2400||!Number.isFinite(v.pixelRatio)||v.pixelRatio<1||v.pixelRatio>3||v.width*v.height*v.pixelRatio**2>12000000)throw new Error('Invalid or excessively large viewport.');
   return v;
 }
-export function checkPng(buffer){
-  if(buffer.length<33||!buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||buffer.toString('ascii',12,16)!=='IHDR')throw new Error('Invalid PNG header.');
-  const width=buffer.readUInt32BE(16),height=buffer.readUInt32BE(20);
-  if(!width||!height||width*height>12000000)throw new Error('Invalid PNG dimensions.');
-  return {width,height};
-}
+export function checkPng(buffer){const {width,height}=parsePng(buffer);return {width,height};}
 export function run(command,args,{cwd,timeout=120000,env=process.env}={}){
   return new Promise((resolve,reject)=>{
     let out='',err='',timedOut=false;
