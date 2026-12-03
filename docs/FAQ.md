@@ -9,7 +9,7 @@ Yes, for supported widget-test previews. Flutter Lens renders the actual Flutter
 ## How do I install the Flutter visual review skill?
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.8 --skill flutter-lens --agent '*' -g -y
+npx skills add mullermnm/flutter-lens@v0.1.0-alpha.9 --skill flutter-lens --agent '*' -g -y
 ```
 
 Use Node 22.20+ for the installer and Flutter SDK on PATH. See the [quick start](../README.md).
@@ -24,7 +24,7 @@ Complex screens may need an explicit fixture that supplies real app theme and sy
 
 ## Can it compare images and inspect clipping?
 
-Yes. Alpha 8 provides actual screenshot comparison and bounded layout findings. The [reproducible demonstration](DEMO.md) shows an actual truncation finding removed after a source edit. Differences are evidence, not aesthetic scores.
+Yes. Flutter Lens provides actual screenshot comparison and bounded layout findings. The [reproducible demonstration](DEMO.md) shows an actual truncation finding removed after a source edit. Differences are evidence, not aesthetic scores.
 
 ## Does it support React Native?
 
