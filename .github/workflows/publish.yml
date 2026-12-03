@@ -52,13 +52,21 @@ jobs:
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/verify-run.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" > "$RUNNER_TEMP/verify-jobs.json"
-          jq -e --arg repo "$GITHUB_REPOSITORY" '.head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/ci.yml" and .status == "completed" and (.event == "push" or .event == "workflow_dispatch")' "$RUNNER_TEMP/verify-run.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/ci.yml" and .status == "completed" and .conclusion == "success" and (.event == "push" or .event == "workflow_dispatch")' "$RUNNER_TEMP/verify-run.json"
           VERIFIED_SHA="$(jq -r '.head_sha' "$RUNNER_TEMP/verify-run.json")"
           [[ "$VERIFIED_SHA" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$VERIFIED_SHA" "$GITHUB_SHA"
-          for job in 'unit (ubuntu-latest)' 'unit (windows-latest)' 'unit (macos-latest)' 'flutter-render' 'install-skill' 'release-package'; do
+          for job in 'unit (ubuntu-latest)' 'unit (windows-latest)' 'unit (macos-latest)' 'flutter-render' 'flutter-host-render (windows-latest)' 'flutter-host-render (macos-latest)' 'compose-experimental' 'release-package'; do
             jq -e --arg job "$job" 'any(.jobs[]; .name == $job and .conclusion == "success")' "$RUNNER_TEMP/verify-jobs.json"
           done
+          VERSION="$(git show "$VERIFIED_SHA:package.json" | jq -er .version)"
+          if [[ "$VERSION" == "0.1.0-alpha.6" ]]; then
+            jq -e 'any(.jobs[]; .name == "install-skill" and .conclusion == "success")' "$RUNNER_TEMP/verify-jobs.json"
+          else
+            for job in 'install-skill (codex, .agents/skills/flutter-lens)' 'install-skill (claude-code, .claude/skills/flutter-lens)' 'install-skill (cursor, .agents/skills/flutter-lens)' 'install-skill (antigravity, .agents/skills/flutter-lens)'; do
+              jq -e --arg job "$job" 'any(.jobs[]; .name == $job and .conclusion == "success")' "$RUNNER_TEMP/verify-jobs.json"
+            done
+          fi
           echo "verified_sha=$VERIFIED_SHA" >> "$GITHUB_OUTPUT"
           git checkout --detach "$VERIFIED_SHA"
           echo "Releasing reviewed source commit $VERIFIED_SHA"

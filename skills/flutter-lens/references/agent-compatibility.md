@@ -33,3 +33,5 @@ Run the bundled render command in a trusted project; inspect the returned PNG wi
 ## Compatibility evidence
 
 The CI install matrix verifies actual skill installation paths and the installed CLI, separately from live model behavior. Codex, Claude Code, Cursor and Antigravity are targets; actual automatic skill selection and image interpretation in their real sessions require separate tests. The skill cannot force unrelated agents to load it, run without permission, or inspect pixels without image capabilities.
+
+For real client behavior tests, use the [acceptance suite](https://github.com/mullermnm/flutter-lens/blob/main/docs/AGENT-ACCEPTANCE.md). A pass requires actual PNG inspection and truthful completion reporting, not a generated screenshot filename alone.
