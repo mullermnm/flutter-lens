@@ -31,6 +31,29 @@ test('installed skill is self-contained without repo or node_modules',async t=>{
  assert.equal(devices.status,0,devices.stderr);assert.equal(JSON.parse(devices.stdout).phone.width,390);
 });
 
+test('doctor checks resolved Flutter widget-test dependencies',async t=>{
+ const root=await setup(t);
+ const configDir=path.join(root,'.dart_tool');
+ await mkdir(configDir);
+ const configPath=path.join(configDir,'package_config.json');
+ const doctor=()=>{
+  const child=spawnSync(process.execPath,['bin/lens.mjs','doctor','--root',root],{
+   cwd:new URL('..',import.meta.url),encoding:'utf8',timeout:10000,env:{...process.env,PATH:''},
+  });
+  assert.ifError(child.error);
+  return JSON.parse(child.stdout).checks.dependencies;
+ };
+ assert.match(doctor().fix,/flutter pub get/);
+ await writeFile(configPath,'{');
+ assert.match(doctor().fix,/regenerate the package configuration/);
+ await writeFile(configPath,JSON.stringify({packages:[]}));
+ assert.match(doctor().fix,/Select a Flutter package/);
+ await writeFile(configPath,JSON.stringify({packages:[{name:'flutter'}]}));
+ assert.match(doctor().fix,/Add flutter_test/);
+ await writeFile(configPath,JSON.stringify({packages:[{name:'flutter'},{name:'flutter_test'}]}));
+ assert.deepEqual(doctor(),{ok:true});
+});
+
 test('SDK font discovery and harness registration',async t=>{
  const root=await setup(t);
  const {sdkMaterialFonts}=await import('../src/flutter.mjs');
