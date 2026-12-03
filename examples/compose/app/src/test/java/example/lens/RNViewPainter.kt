@@ -122,7 +122,7 @@ class RNViewPainter(private val context: Context) {
             }
             "Image" -> ImageView(context).apply {
                 val bytes=Base64.decode(n.getString("image"),Base64.DEFAULT)
-                val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("Invalid image")
+                val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("Unable to decode preview PNG (${bytes.size} bytes)")
                 setImageBitmap(bitmap);scaleType=ImageView.ScaleType.FIT_CENTER
             }
             "ScrollView" -> ScrollView(context).apply {

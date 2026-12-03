@@ -18,3 +18,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.android.flexbox:flexbox:3.0.0")
 }
+
+// Keep full native-render failure causes in CI.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging { events("failed", "standardError"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showCauses = true; showStackTraces = true }
+}

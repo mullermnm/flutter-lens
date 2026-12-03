@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, Text, ScrollView, Image, StyleSheet} from 'react-native';
-const dot='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+l3ZkAAAAASUVORK5CYII=';
+const dot='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR4nGNgoBAw4pIQT0j5j8x/uWAOVrUYguga0QG6QUykaMamhgmXBLGGMOFTSAxgItV2dFdQxwUDbwCuRIIPwPRQzwukuAJZLRMuCWI0MzBQITNRDAAc7SQaSs//7QAAAABJRU5ErkJggg==';
 export default function Preview({theme='light'}){
   const ink=theme==='dark'?'#ffffff':'#173437';
   return <View style={[s.root,{backgroundColor:theme==='dark'?'#173437':'#f3f6f7'}]}>
