@@ -1,0 +1,26 @@
+name: React Native Skia research
+on:
+  push:
+    branches: ['research/rn-skia-headless']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  skia-canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check research/react-native-skia/render.mjs && node --check research/react-native-skia/worker.cjs
+      - run: npm install --prefix research/react-native-skia/example --ignore-scripts --no-audit --no-fund
+      - run: node --test research/react-native-skia/test.mjs
+        env:
+          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rn-skia-canvas-research
+          path: render-artifacts/rn-skia-canvas.png
+          if-no-files-found: error
