@@ -4,6 +4,7 @@ import os from 'node:os';
 import {projectRoot,resolveInside} from './core.mjs';
 import {render} from './index.mjs';
 import {readPng,comparePng,inspectPng} from './png.mjs';
+import {constructorExpression} from './constructor-args.mjs';
 import {validateSteps,validateEnvironment} from './flutter.mjs';
 
 export async function review(input,{renderer=render,signal}={}){
@@ -27,12 +28,14 @@ export async function review(input,{renderer=render,signal}={}){
 export function validateCases(value){
  if(!Array.isArray(value)||value.length<1||value.length>8)throw new Error('Provide 1–8 preview cases.');
  const names=new Set();
- const allowed=['name','file','widget','fixture','steps','scenario','device','theme','width','height','pixelRatio','settleMs','fontFile','textScale','direction','safeArea','elements','includeText','diagnostics'];
+ const allowed=['name','file','widget','fixture','constructorArgs','steps','scenario','device','theme','width','height','pixelRatio','settleMs','fontFile','textScale','direction','safeArea','elements','includeText','diagnostics'];
  return value.map(c=>{
   if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!allowed.includes(k)))throw new Error('Unknown case field.');
   if(typeof c.name!=='string'||!/^[a-z][a-z0-9-]{0,39}$/.test(c.name)||names.has(c.name))throw new Error('Case names must be unique lowercase identifiers, max 40 characters.');
   names.add(c.name);
   if(c.fixture!==undefined?(typeof c.fixture!=='string'||c.file!==undefined||c.widget!==undefined):(typeof c.file!=='string'||typeof c.widget!=='string'))throw new Error('Case '+c.name+': provide fixture or file/widget.');
+  if(c.fixture!==undefined&&c.constructorArgs!==undefined)throw new Error('Constructor args require direct widget.');
+  constructorExpression(c.constructorArgs);
   if(c.steps!==undefined)validateSteps(c.steps);
   validateEnvironment(c);
   return {...c};
