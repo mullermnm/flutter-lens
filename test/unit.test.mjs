@@ -153,3 +153,17 @@ test('diagnostic harness includes bounded actual render tree and semantics trave
  const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:1},diagnosticsOutput:'/tmp/diagnostics.json'});
  assert.match(code,/tester.ensureSemantics/);assert.match(code,/didExceedMaxLines/);assert.match(code,/SemanticsAction.tap/);assert.match(code,/20000/);
 });
+
+test('subprocess execution supports cancellation',async()=>{
+ const {run}=await import('../src/core.mjs');
+ const controller=new AbortController();
+ const promise=run(process.execPath,['-e','setTimeout(()=>{},30000)'],{signal:controller.signal,timeout:10000});
+ setTimeout(()=>controller.abort(),100);
+ await assert.rejects(promise,/cancelled/);
+});
+test('MCP bounds oversized messages and remains available',async t=>{
+ const root=await setup(t);
+ const req=JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25'}});
+ const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:'x'.repeat(1024*1024+1)+'\n'+req+'\n',encoding:'utf8',timeout:10000});
+ assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.match(lines[0].error.message,/1 MiB/);assert.equal(lines[1].result.serverInfo.name,'flutter-lens');
+});

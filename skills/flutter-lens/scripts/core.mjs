@@ -24,16 +24,31 @@ export function normalizeViewport(input={}){
   return v;
 }
 export function checkPng(buffer){const {width,height}=parsePng(buffer);return {width,height};}
-export function run(command,args,{cwd,timeout=120000,env=process.env}={}){
+export function run(command,args,{cwd,timeout=120000,env=process.env,signal}={}){
   return new Promise((resolve,reject)=>{
-    let out='',err='',timedOut=false;
+    if(signal?.aborted)return reject(new Error('Render cancelled.'));
+    let out='',err='',timedOut=false,cancelled=false;
     const win=process.platform==='win32'&&command==='flutter';
     if(win&&args.some(a=>!/^[-a-zA-Z0-9_./]+$/.test(a)))return reject(new Error('Unsafe Windows command argument.'));
     const child=spawn(win?'cmd.exe':command,win?['/d','/s','/c','flutter '+args.join(' ')]:args,{cwd,env,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});
     child.stdout.on('data',x=>{out=(out+x).slice(-24000)});child.stderr.on('data',x=>{err=(err+x).slice(-24000)});
-    const timer=setTimeout(()=>{timedOut=true;try{if(process.platform==='win32')child.kill();else process.kill(-child.pid,'SIGKILL');}catch{}},timeout);
-    child.once('error',e=>{clearTimeout(timer);reject(new Error(command+': '+e.message));});
-    child.once('close',code=>{clearTimeout(timer);if(timedOut||code!==0)reject(new Error((timedOut?'Render timed out':command+' exited '+code)+'\n'+out+'\n'+err));else resolve({out,err});});
+    function terminate(){
+      try{
+        if(!child.pid)return;
+        if(process.platform==='win32'){
+          const killer=spawn('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});
+          killer.on('error',()=>{try{child.kill();}catch{}});
+          killer.unref();
+        }else process.kill(-child.pid,'SIGKILL');
+      }catch{try{child.kill();}catch{}}
+    }
+    const onAbort=()=>{cancelled=true;terminate();};
+    const timer=setTimeout(()=>{timedOut=true;terminate();},timeout);
+    signal?.addEventListener('abort',onAbort,{once:true});
+    if(signal?.aborted)onAbort();
+    function cleanup(){clearTimeout(timer);signal?.removeEventListener('abort',onAbort);}
+    child.once('error',e=>{cleanup();reject(new Error(command+': '+e.message));});
+    child.once('close',code=>{cleanup();if(cancelled||timedOut||code!==0)reject(new Error((cancelled?'Render cancelled':timedOut?'Render timed out':command+' exited '+code)+'\n'+out+'\n'+err));else resolve({out,err});});
   });
 }
 export async function discover(root){

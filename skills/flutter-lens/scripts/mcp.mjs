@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import {createInterface} from 'node:readline';
 import {parseArgs} from 'node:util';
 import {realpath} from 'node:fs/promises';
 import path from 'node:path';
@@ -16,7 +15,7 @@ const root=await realpath(configuredRoot??process.cwd());
 const props={diagnostics:{type:'boolean',description:'Flutter only: opt in to bounded render-tree layout/semantics diagnostics without copying text.'},outputFile:{type:'string',description:'Optional new project-relative PNG path. Parent must exist; never overwrites.'},framework:{type:'string',enum:['flutter','swiftui','compose']},gradleTask:{type:'string'},testClass:{type:'string'},sources:{type:'array',items:{type:'string'},maxItems:16},project:{type:'string',description:'Relative project folder inside the configured workspace. Defaults to .'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},device:{type:'string',enum:Object.keys(devices)},theme:{type:'string',enum:['light','dark']},width:{type:'integer'},height:{type:'integer'},pixelRatio:{type:'number'},settleMs:{type:'integer'},fontFile:{type:'string'}};
 const tools=[{name:'plan_flutter_preview',description:'Read-only heuristic constructor and dependency hints for an existing Flutter widget.',inputSchema:{type:'object',properties:{file:{type:'string'},widget:{type:'string'},project:props.project},required:['file','widget'],additionalProperties:false}},{name:'inspect_png',description:'Validate an existing workspace PNG and return dimensions and hash.',inputSchema:{type:'object',properties:{file:{type:'string'}},required:['file'],additionalProperties:false}},{name:'compare_screens',description:'Compare two existing workspace-relative PNG screenshots of the same viewport; returns change metrics and a highlighted PNG diff.',inputSchema:{type:'object',properties:{before:{type:'string'},after:{type:'string'},threshold:{type:'integer',minimum:0,maximum:255}},required:['before','after'],additionalProperties:false}},{name:'list_frameworks',description:'List supported, experimental and planned frameworks.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'list_devices',description:'List headless viewport presets.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'discover_screens',description:'Find candidate Flutter widgets by source inspection (heuristic).',inputSchema:{type:'object',properties:{project:props.project},additionalProperties:false}},{name:'render_screen',description:'Render a trusted Flutter preview to a real PNG. For Flutter use file and widget or fixture; experimental SwiftUI requires framework swiftui, macOS and an explicit Swift fixture; Compose requires framework compose, gradleTask and testClass.',inputSchema:{type:'object',properties:props,additionalProperties:false}}];
 const text=t=>({type:'text',text:t});
-async function call(name,args={}){
+async function call(name,args={},signal){
  if(!args||typeof args!=='object'||Array.isArray(args))throw new Error('Invalid arguments.');
  const allowed=name==='render_screen'?Object.keys(props):name==='discover_screens'?['project']:name==='plan_flutter_preview'?['project','file','widget']:name==='inspect_png'?['file']:name==='compare_screens'?['before','after','threshold']:[];
  if(Object.keys(args).some(k=>!allowed.includes(k)))throw new Error('Unknown tool argument.');
@@ -30,7 +29,7 @@ async function call(name,args={}){
  if(name==='discover_screens')return {content:[text(JSON.stringify(await discover({root:project})))]};
  if(name==='render_screen'){
   if(args.outputFile!==undefined){if(!trusted)throw new Error('Trusted workspace required.');await workspaceOutput(project,args.outputFile);}
-  const {outputFile,...input}=args;const {image,...info}=await render({...input,root:project,trusted});
+  const {outputFile,...input}=args;const {image,...info}=await render({...input,root:project,trusted},{signal});
   if(outputFile!==undefined){info.path=await saveWorkspacePng(project,outputFile,image);info.workspacePath=path.relative(root,info.path).split(path.sep).join('/');}
   return {content:[{type:'image',data:image.toString('base64'),mimeType:'image/png'},text(JSON.stringify(info))]};
  }
@@ -39,19 +38,61 @@ async function call(name,args={}){
 const send=obj=>process.stdout.write(JSON.stringify(obj)+'\n');
 const versions=['2024-11-05','2025-03-26','2025-06-18','2025-11-25'];
 let initialized=false;
-for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
- let msg;try{msg=JSON.parse(line);}catch{send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}});continue;}
- if(!msg||msg.jsonrpc!=='2.0'||typeof msg.method!=='string'){send({jsonrpc:'2.0',id:msg?.id??null,error:{code:-32600,message:'Invalid request'}});continue;}
- if(!Object.hasOwn(msg,'id'))continue;
+const MAX_LINE=1024*1024,MAX_PENDING=16;
+const pending=new Map(),queue=[];
+let draining=false,drainPromise=Promise.resolve();
+async function handle(msg,controller){
  const base={jsonrpc:'2.0',id:msg.id};
  try{
   let result;
-  if(msg.method==='initialize'){initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.6'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};}
-  else if(msg.method==='ping')result={};
-  else if(!initialized){send({...base,error:{code:-32002,message:'Initialize first'}});continue;}
+  if(msg.method==='initialize'){
+   if(initialized){send({...base,error:{code:-32600,message:'Already initialized'}});return;}
+   initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.6'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};
+  }else if(msg.method==='ping')result={};
+  else if(!initialized){send({...base,error:{code:-32002,message:'Initialize first'}});return;}
   else if(msg.method==='tools/list')result={tools};
-  else if(msg.method==='tools/call'){const name=msg.params?.name;if(!tools.some(t=>t.name===name)){send({...base,error:{code:-32602,message:'Unknown tool'}});continue;}try{result=await call(name,msg.params?.arguments??{});}catch(e){result={isError:true,content:[text(e.message)]};}}
-  else{send({...base,error:{code:-32601,message:'Method not found'}});continue;}
-  send({...base,result});
- }catch(e){send({...base,error:{code:-32603,message:e.message}});}
+  else if(msg.method==='tools/call'){
+   const name=msg.params?.name;
+   if(!tools.some(t=>t.name===name)){send({...base,error:{code:-32602,message:'Unknown tool'}});return;}
+   try{result=await call(name,msg.params?.arguments??{},controller.signal);}
+   catch(e){result={isError:true,content:[text(String(e.message??e).slice(0,24000))]};}
+  }else{send({...base,error:{code:-32601,message:'Method not found'}});return;}
+  if(!controller.signal.aborted)send({...base,result});
+ }catch(e){if(!controller.signal.aborted)send({...base,error:{code:-32603,message:String(e.message??e).slice(0,4000)}});}
 }
+function startDrain(){
+ if(draining)return;
+ draining=true;drainPromise=(async()=>{
+  try{while(queue.length){const {msg,controller}=queue.shift();try{if(!controller.signal.aborted)await handle(msg,controller);}finally{pending.delete(msg.id);}}}
+  finally{draining=false;}
+ })();
+}
+function receive(line){
+ let msg;try{msg=JSON.parse(line);}catch{send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}});return;}
+ if(!msg||msg.jsonrpc!=='2.0'||typeof msg.method!=='string'){send({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid request'}});return;}
+ if(!Object.hasOwn(msg,'id')){
+  if(msg.method==='notifications/cancelled')pending.get(msg.params?.requestId)?.abort();
+  return;
+ }
+ if(typeof msg.id!=='string'&&!(typeof msg.id==='number'&&Number.isSafeInteger(msg.id))){send({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid request id'}});return;}
+ if(pending.has(msg.id)||pending.size>=MAX_PENDING){send({jsonrpc:'2.0',id:msg.id,error:{code:-32000,message:'Duplicate id or request queue full'}});return;}
+ const controller=new AbortController();pending.set(msg.id,controller);queue.push({msg,controller});startDrain();
+}
+let chunks=[],size=0,discard=false;
+function append(part){
+ if(discard)return;
+ size+=part.length;
+ if(size>MAX_LINE){chunks=[];discard=true;send({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Request exceeds 1 MiB'}});}
+ else chunks.push(part);
+}
+for await(const raw of process.stdin){
+ const buffer=Buffer.isBuffer(raw)?raw:Buffer.from(raw);let start=0;
+ for(let i=0;i<buffer.length;i++)if(buffer[i]===10){
+  append(buffer.subarray(start,i));
+  if(!discard){const line=Buffer.concat(chunks,size).toString('utf8').trim();if(line)receive(line);}
+  chunks=[];size=0;discard=false;start=i+1;
+ }
+ append(buffer.subarray(start));
+}
+if(!discard&&size){const line=Buffer.concat(chunks,size).toString('utf8').trim();if(line)receive(line);}
+await drainPromise;

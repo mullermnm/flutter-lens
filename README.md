@@ -90,3 +90,5 @@ Alpha.5 also adds `matrix --trusted --file lib/page.dart --widget Page --variant
 ## Alpha.6 development
 
 Read-only Flutter `plan` provides constructor and dependency hints. Opt-in `--diagnostics` returns bounded actual render-tree findings, not an accessibility audit. Source/PNG hashes and elapsed time are included; source hashes alone do not establish deterministic rendering. CI verifies deliberately truncated text. The React Native research code is now in the main repository under `research/` but is not installed as a supported backend.
+
+The local stdio server now has bounded incoming messages and queued requests, cancellation support and a CI smoke test using the official MCP v1 SDK client. It remains a dependency-free legacy-protocol server; full SDK server migration and modern protocol conformance are separate tasks.

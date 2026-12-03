@@ -2,6 +2,8 @@
 
 ## 0.1.0-alpha.6 (unreleased)
 
+- Bound MCP input and request queue; support cancellation and subprocess cleanup; verify official SDK client interoperability.
+- Fix dashboard dark-mode contrast discovered by visual review.
 - Read-only Flutter fixture planning with conservative constructor and dependency hints.
 - Opt-in actual render-tree text truncation and semantic tap-target diagnostics, bounded and without copying text content.
 - Source and screenshot hashes, renderer version and duration metadata.

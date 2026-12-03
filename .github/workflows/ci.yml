@@ -17,6 +17,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm pack --dry-run
+      - name: Official MCP SDK client interoperability
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          npm install --no-save --ignore-scripts --no-package-lock @modelcontextprotocol/sdk@1.32.2
+          node test/mcp-sdk-smoke.mjs
       - name: SwiftUI actual render (experimental)
         if: matrix.os == 'macos-latest'
         continue-on-error: true
