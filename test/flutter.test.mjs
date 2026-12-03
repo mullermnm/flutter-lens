@@ -33,6 +33,19 @@ test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},as
  assert.ok(result.image.length>2000);
 });
 
+test('the demo CLI renders a PNG from an empty working directory',{timeout:360000},async t=>{
+ const directory=await mkdtemp(path.join(os.tmpdir(),'lens-demo-caller-'));
+ t.after(()=>rm(directory,{recursive:true,force:true}));
+ const cli=fileURLToPath(new URL('../bin/lens.mjs',import.meta.url));
+ const output=path.join(directory,'demo.png');
+ const result=await run(process.execPath,[cli,'demo','--out',output],{cwd:directory,timeout:300000});
+ const report=JSON.parse(result.out);
+ assert.equal(report.demo,true);
+ assert.equal(report.path,output);
+ const {checkPng}=await import('../src/core.mjs');
+ assert.deepEqual(checkPng(await readFile(output)),{width:360,height:800});
+});
+
 test('installed skill and real MCP PNG response',{timeout:360000},async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'lens-install-real-'));t.after(()=>rm(root,{recursive:true,force:true}));
  await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});

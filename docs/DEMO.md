@@ -1,5 +1,11 @@
 # Reproducible README demonstration
 
+## Get a first screenshot
+
+With Flutter on PATH and a build containing the `demo` command, run `flutter-lens demo --out preview.png` from a writable directory. From a source checkout, use `node bin/lens.mjs demo --out preview.png`. The command renders a bundled savings-screen fixture in a temporary Flutter package and prints the path to the PNG. It can fetch Flutter dependencies on the first run and removes its temporary project after rendering.
+
+## README before-and-after demo
+
 The demo is an editorial walkthrough of real Flutter widget renders, not a recording of an autonomous agent. This distinction matters: live agent behavior requires separate acceptance testing.
 
 The script copies the example project into a temporary directory, renders an intentionally truncated savings goal label, asserts the real render engine reports truncation, replaces the fixed-width container with Expanded, re-renders, asserts that the text-truncated finding is gone, and compares the actual PNGs. The original project is never edited. The GIF adds explanatory captions to those screenshots without inventing terminal output, rendering times or quality scores.
