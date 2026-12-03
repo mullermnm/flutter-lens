@@ -14,7 +14,7 @@ export const frameworks=Object.freeze([
 export function adapterFor(id='flutter'){const a=adapters.get(id);if(!a)throw new Error('Unsupported framework: '+id+'. See frameworks for available and experimental backends.');return a;}
 export async function render(input,options){
   const start=performance.now();
-  if((input.constructorArgs!==undefined||input.steps!==undefined||input.scenario!==undefined||input.elements!==undefined||input.includeText!==undefined||input.textScale!==undefined||input.direction!==undefined||input.safeArea!==undefined)&&(input.framework??'flutter')!=='flutter')throw new Error('Interaction, environment and element inspection options are Flutter-only.');
+  if((input.frameTimesMs!==undefined||input.constructorArgs!==undefined||input.steps!==undefined||input.scenario!==undefined||input.elements!==undefined||input.includeText!==undefined||input.textScale!==undefined||input.direction!==undefined||input.safeArea!==undefined)&&(input.framework??'flutter')!=='flutter')throw new Error('Interaction, environment and element inspection options are Flutter-only.');
   const adapter=adapterFor(input.framework);
   const signal=options?.signal;
   if(signal?.aborted)throw new Error('Render cancelled.');

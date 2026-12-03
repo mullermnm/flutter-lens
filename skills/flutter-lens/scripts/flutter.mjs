@@ -2,6 +2,7 @@ import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath,rmdir} from 'node:fs/p
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {validateFrameTimes} from './animation-times.mjs';
 import {constructorExpression} from './constructor-args.mjs';
 import {projectRoot,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
 const ident=/^[A-Z][A-Za-z0-9_]*$/;
@@ -60,7 +61,7 @@ export function validateEnvironment(input={}){
  return {textScale,direction,safeArea};
 }
 
-export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput,steps=[],constructorArgs,elementsOutput,includeText=false,environment={textScale:1,direction:'ltr',safeArea:[0,0,0,0]}}){
+export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput,steps=[],frameOutputs=[],constructorArgs,elementsOutput,includeText=false,environment={textScale:1,direction:'ltr',safeArea:[0,0,0,0]}}){
   const expression=fixture?'preview.buildPreview()':'preview.'+widget+'('+constructorExpression(constructorArgs)+')';
   const inset='FakeViewPadding(left: '+environment.safeArea[0]*v.pixelRatio+', top: '+environment.safeArea[1]*v.pixelRatio+', right: '+environment.safeArea[2]*v.pixelRatio+', bottom: '+environment.safeArea[3]*v.pixelRatio+')';
   const target=fixture?'target':"MaterialApp(debugShowCheckedModeBanner: false, builder: (context, child) => Directionality(textDirection: TextDirection."+environment.direction+", child: MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear("+environment.textScale+")), child: child!)), theme: ThemeData(brightness: Brightness."+(dark?'dark':'light')+(fontFile?", fontFamily: 'LensPreview'":"")+'), home: target)';
@@ -94,6 +95,10 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
       const op=step.action==='tap'?'await tester.tap('+target+');':step.action==='enterText'?'await tester.enterText('+target+', '+dartString(step.value)+');':step.action==='drag'?'await tester.drag('+target+', Offset('+step.dx+', '+step.dy+'));':'';
       return 'final '+target+' = '+selector+'; if ('+target+'.evaluate().length != 1) throw StateError('+dartString(prefix+': expected exactly one matching widget.')+'); '+op+' await tester.pump(); await tester.pump(const Duration(milliseconds: 200));';
     }),
+    ...frameOutputs.flatMap(({timeMs,file},i)=>[
+      "await tester.pump(Duration(milliseconds: "+(timeMs-(i?frameOutputs[i-1].timeMs:0))+"));",
+      "await tester.runAsync(() async { final frame = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: "+v.pixelRatio+"); try { final bytes = await frame.toByteData(format: ui.ImageByteFormat.png); if (bytes == null) throw StateError('Frame PNG encoding failed'); File("+dartString(file)+").writeAsBytesSync(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes)); } finally { frame.dispose(); } });"
+    ]),
     "final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;",
     diagnosticsOutput?[
       "final items = <Map<String, Object?>>[]; final seenSemantics = <int>{}; int scanned = 0;",
@@ -159,6 +164,8 @@ export async function render(input,{runner=run}={}){
     steps=JSON.parse(await readFile(scenarioFile,'utf8'));
   }
   steps=validateSteps(steps);
+  const frameTimes=input.frameTimesMs===undefined?[]:validateFrameTimes(input.frameTimesMs);
+  if(frameTimes.length*viewport.width*viewport.height*viewport.pixelRatio**2>24000000)throw new Error('Animation pixel budget exceeded; reduce viewport, ratio or frame count.');
   const environment=validateEnvironment(input);
   if(fixture&&(input.direction!==undefined||input.textScale!==undefined))throw new Error('Fixture controls direction and text scale; configure these in buildPreview().');
   const fontFile=input.fontFile?await resolveInside(root,input.fontFile):undefined;
@@ -171,14 +178,17 @@ export async function render(input,{runner=run}={}){
     const testFile=path.join(tmp,'capture_test.dart'),png=path.join(tmp,'capture.png'),diagnosticsOutput=input.diagnostics?path.join(tmp,'diagnostics.json'):undefined,elementsOutput=input.elements?path.join(tmp,'elements.json'):undefined;
     const pub=await readFile(path.join(root,'pubspec.yaml'),'utf8'),pkg=pub.match(/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m)[1];
     const importUri=within(path.join(root,'lib'),file)?'package:'+pkg+'/'+path.relative(path.join(root,'lib'),file).split(path.sep).join('/'):path.relative(tmp,file).split(path.sep).join('/');
-    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput,steps,constructorArgs:input.constructorArgs,elementsOutput,includeText:input.includeText===true,environment}),{flag:'wx'});
+    const frameOutputs=frameTimes.map((timeMs,i)=>({timeMs,file:path.join(tmp,'frame_'+i+'.png')}));
+    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput,steps,frameOutputs,constructorArgs:input.constructorArgs,elementsOutput,includeText:input.includeText===true,environment}),{flag:'wx'});
     await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000});
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB. Choose a smaller viewport.');
     const image=await readFile(png),dimensions=checkPng(image);
     if(dimensions.width!==Math.ceil(viewport.width*viewport.pixelRatio)||dimensions.height!==Math.ceil(viewport.height*viewport.pixelRatio))throw new Error('Unexpected capture dimensions.');
+    const frames=[];let frameBytes=0;
+    for(const {timeMs,file} of frameOutputs){const size=(await stat(file)).size;frameBytes+=size;if(size>16000000||frameBytes>48000000)throw new Error('Animation byte budget exceeded.');const image=await readFile(file);const actual=checkPng(image);if(actual.width!==dimensions.width||actual.height!==dimensions.height)throw new Error('Unexpected frame dimensions.');frames.push({timeMs,image,dimensions:actual,imageSha256:createHash('sha256').update(image).digest('hex')});}
     const diagnostics=diagnosticsOutput?JSON.parse(await readFile(diagnosticsOutput,'utf8')):undefined;
     const elements=elementsOutput?JSON.parse(await readFile(elementsOutput,'utf8')):undefined;
     const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
-    return {image,...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture,environment,constructorArgsProvided:input.constructorArgs!==undefined},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
+    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture,environment,constructorArgsProvided:input.constructorArgs!==undefined},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
 }

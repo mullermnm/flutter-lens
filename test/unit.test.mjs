@@ -220,3 +220,9 @@ test('bounded constructor values cannot inject Dart expressions',async()=>{
  assert.throws(()=>constructorExpression({positional:null}),/Expected positional/);
  assert.throws(()=>constructorExpression({code:'evil()'}),/constructorArgs/);
 });
+
+test('animation sample times enforce count, monotonicity and duration bounds',async()=>{
+ const {validateFrameTimes}=await import('../skills/flutter-lens/scripts/animation-times.mjs');
+ assert.deepEqual(validateFrameTimes([0,100,5000]),[0,100,5000]);
+ for(const x of [[],[0],[0,0],[100,0],[0,5001],[0,1.5],Array.from({length:9},(_,i)=>i),['0',100]])assert.throws(()=>validateFrameTimes(x),/Frame times/);
+});
