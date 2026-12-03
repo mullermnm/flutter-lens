@@ -142,8 +142,11 @@ jobs:
           [[ "$VERIFIED_SHA" =~ ^[0-9a-f]{40}$ ]]
           TAG="v$VERSION"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release already exists; refusing to replace it."
-            exit 1
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$VERIFIED_SHA"
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.tgz' --dir "$RUNNER_TEMP/existing"
+            cmp "candidate/flutter-lens-dev-$VERSION.tgz" "$RUNNER_TEMP/existing/flutter-lens-dev-$VERSION.tgz"
+            echo "Existing prerelease matches the verified commit and package."
+            exit 0
           fi
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "Tag already exists; refusing to reuse an unverified tag."

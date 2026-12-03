@@ -50,3 +50,11 @@ Configure npm trusted publishing in the published package settings for GitHub ow
 Live Codex and Claude Code automatic skill discovery, actual image inspection, real app fixtures and native-fidelity limitations must be reviewed before a stable release. General React Native remains unsupported. Both React Native research prototypes are merged into the source repository, but neither is shipped as a supported backend in this alpha.
 
 After successful npm integrity verification and MCP registration, the publication workflow now includes a separate GitHub prerelease job. It creates a versioned tag targeting the verified commit, attaches the exact tarball and server.json, and refuses to replace an existing release or tag. This new publication step has not been exercised live. If it fails, inspect its logs rather than republishing npm.
+
+## GitHub-only distribution
+
+The frozen GitHub Alpha 6 workflow releases the exact reviewed artifact independently of npm credentials, after verifying its SHA-256, source commit, CI results and packaged registry metadata. It does not publish npm or MCP Registry entries. Once the [GitHub prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) exists, users may install the immutable GitHub-hosted package:
+
+    npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.6/flutter-lens-dev-0.1.0-alpha.6.tgz flutter-lens doctor
+
+The npm/MCP workflow accepts a previously created GitHub prerelease only when both its tag commit and downloaded package match the verified artifact; it does not replace existing assets. The GitHub-only workflow is independent from npm account authorization.
