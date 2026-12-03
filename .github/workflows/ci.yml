@@ -48,7 +48,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: actual-rendered-screens
-          path: render-artifacts/*.png
+          path: |
+            render-artifacts/*.png
+            render-artifacts/*.json
           if-no-files-found: error
 
   install-skill:
@@ -178,5 +180,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: flutter-render-${{ matrix.os }}
-          path: render-artifacts/*.png
+          path: |
+            render-artifacts/*.png
+            render-artifacts/*.json
           if-no-files-found: error

@@ -1,6 +1,7 @@
 import {flutterAdapter} from './flutter.mjs';
 import {swiftuiAdapter} from './swiftui.mjs';
 import {composeAdapter} from './compose.mjs';
+import {createHash} from 'node:crypto';
 import {checkPng} from './core.mjs';
 
 export const adapters=new Map([[flutterAdapter.id,flutterAdapter],[swiftuiAdapter.id,swiftuiAdapter],[composeAdapter.id,composeAdapter]]);
@@ -18,6 +19,6 @@ export async function render(input,options){
   if(result.framework!==adapter.id||result.mimeType!=='image/png'||!Buffer.isBuffer(result.image)||!Array.isArray(result.warnings))throw new Error('Invalid renderer response.');
   const size=checkPng(result.image);
   if(size.width!==result.dimensions?.width||size.height!==result.dimensions?.height)throw new Error('Renderer metadata does not match PNG dimensions.');
-  return {...result,elapsedMs:Math.round(performance.now()-start)};
+  return {...result,imageSha256:createHash('sha256').update(result.image).digest('hex'),rendererVersion:'0.1.0-alpha.6',elapsedMs:Math.round(performance.now()-start)};
 }
 export async function discover(input){return adapterFor(input.framework).discover(input);}

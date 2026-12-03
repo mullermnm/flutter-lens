@@ -7,11 +7,15 @@ import {render,discover,frameworks} from './index.mjs';
 import {devices,projectRoot,run} from './core.mjs';
 import {readPng,inspectPng,comparePng} from './png.mjs';
 import {renderMatrix} from './artifacts.mjs';
-const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens matrix --trusted --file lib/page.dart --widget MyPage [--variants phone:light,compact:dark] [--out-dir new-folder]\nflutter-lens inspect --file preview.png\nflutter-lens compare --before baseline.png --after preview.png [--out diff.png] [--threshold 8]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift\nflutter-lens render --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.LensPreviewTest';
+import {planFlutter} from './flutter-plan.mjs';
+const usage='flutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens plan --file lib/page.dart --widget Page\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens matrix --trusted --file lib/page.dart --widget MyPage [--variants phone:light,compact:dark] [--out-dir new-folder]\nflutter-lens inspect --file preview.png\nflutter-lens compare --before baseline.png --after preview.png [--out diff.png] [--threshold 8]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift\nflutter-lens render --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.LensPreviewTest';
 try{
  const [command,...args]=process.argv.slice(2);if(!command||command==='--help'||command==='help'){console.log(usage);process.exit(0);}
- const {values:v}=parseArgs({args,options:{variants:{type:'string'},'out-dir':{type:'string'},before:{type:'string'},after:{type:'string'},threshold:{type:'string'},framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},'gradle-task':{type:'string'},'test-class':{type:'string'},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
- if(command==='inspect'){
+ const {values:v}=parseArgs({args,options:{diagnostics:{type:'boolean'},variants:{type:'string'},'out-dir':{type:'string'},before:{type:'string'},after:{type:'string'},threshold:{type:'string'},framework:{type:'string',default:'flutter'},source:{type:'string',multiple:true},'gradle-task':{type:'string'},'test-class':{type:'string'},root:{type:'string',default:'.'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},out:{type:'string'},device:{type:'string'},theme:{type:'string'},width:{type:'string'},height:{type:'string'},'pixel-ratio':{type:'string'},'font-file':{type:'string'},'settle-ms':{type:'string'},trusted:{type:'boolean',default:false}},strict:true});
+ if(command==='plan'){
+  if(v.framework!=='flutter')throw new Error('plan currently supports Flutter.');
+  console.log(JSON.stringify(await planFlutter(v),null,2));
+ }else if(command==='inspect'){
   if(!v.file)throw new Error('--file is required');
   console.log(JSON.stringify(inspectPng(await readPng(v.file)),null,2));
  }else if(command==='compare'){
