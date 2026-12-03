@@ -14,3 +14,11 @@ Run with the Flutter SDK, Node 22, Python 3.12, Pillow 11.3.0 and DejaVu fonts:
 Use a new output directory. CI downloads and checksum-verifies the immutable Alpha 7 tarball before invoking the renderer. The resulting evidence.json records screenshot hashes, actual truncation counts and changed pixels. The workflow stages the assets on a separate branch for review, never directly on main. Check all four frames visually before embedding the GIF.
 
 Research: [VHS](https://github.com/charmbracelet/vhs) demonstrates reproducible scripted terminal demos, [asciinema](https://docs.asciinema.org/getting-started/) recommends GIFs for image-only embedding, and [Playwright's agent documentation](https://playwright.dev/mcp/introduction) demonstrates concrete tasks and capabilities rather than abstract feature claims. Flutter Lens uses real screenshot evidence and a small self-contained walkthrough instead of a synthetic recording or a terminal-only demo.
+
+## Verified result
+
+[Generation run 47179856623](https://github.com/mullermnm/flutter-lens/actions/runs/47179856623) succeeded. All four GIF frames were visually inspected. The actual test detected one text-truncated finding before the source edit and zero afterward; comparison at threshold 8 identified 545 changed pixels. This is one intentionally constrained example, not a comprehensive accessibility or agent performance benchmark.
+
+- [Before](assets/demo/before.png) / [After](assets/demo/after.png) / [Diff](assets/demo/diff.png)
+- [Machine-readable evidence](assets/demo/evidence.json)
+- [Animated walkthrough](assets/demo/demo.gif)

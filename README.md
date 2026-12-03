@@ -19,26 +19,15 @@
 
 Flutter Lens renders actual Flutter widgets into PNG screenshots on your machine, without launching an emulator, phone or browser. It gives AI coding agents visual feedback while they build and refine mobile interfaces.
 
-<table>
-<tr>
-<td width="54%">
+<p align="center">
+  <img src="docs/assets/demo/demo.gif" width="960" alt="Four-stage Flutter Lens demonstration: render a savings dashboard, detect truncated text, correct the layout, and compare the real screenshots.">
+</p>
 
-**From source code to visual evidence**
+<p align="center">
+  <sub>Actual Flutter renders · scripted walkthrough · <a href="docs/DEMO.md">Reproduce</a> · <a href="docs/assets/demo/before.png">Before</a> · <a href="docs/assets/demo/after.png">After</a> · <a href="docs/assets/demo/evidence.json">Evidence</a></sub>
+</p>
 
-- Render existing screens and widgets.
-- Inspect the actual image, not a guessed layout.
-- Find clipping and layout issues.
-- Compare changes and test multiple viewports.
-
-**Edit → Render → Inspect → Improve**
-
-</td>
-<td align="center">
-<img src="docs/assets/dashboard-preview.png" width="220" alt="Actual rendered Flutter savings dashboard with balance and recent activity"><br>
-<sub>Actual Flutter render from <a href="https://github.com/mullermnm/flutter-lens/actions/runs/47095698811">CI</a>; cropped and resized for display.</sub>
-</td>
-</tr>
-</table>
+**Edit → Render → Inspect → Improve.** Get visual evidence for each change instead of guessing from source code.
 
 > **Developer preview.** [Alpha 7](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.7) passed all twelve verification jobs and is available through GitHub. npm and MCP Registry publication for Alpha 7 remain pending; use the pinned GitHub release below.
 
