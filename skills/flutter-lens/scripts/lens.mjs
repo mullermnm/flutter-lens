@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {parseArgs} from 'node:util';
-import {writeFile,mkdtemp,stat} from 'node:fs/promises';
+import {writeFile,mkdtemp,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {render,discover,frameworks} from './index.mjs';
@@ -29,7 +29,24 @@ try{
  else if(command==='doctor'){
   if(v.framework!=='flutter')throw new Error('doctor currently checks Flutter prerequisites; for SwiftUI use xcrun swiftc --version on macOS.');
   const checks={node:{ok:Number(process.versions.node.split('.')[0])>=20,version:process.version}};
-  try{const root=await projectRoot(v.root);checks.project={ok:true,root};try{await stat(path.join(root,'.dart_tool','package_config.json'));checks.dependencies={ok:true};}catch{checks.dependencies={ok:false,fix:'Run flutter pub get in the trusted project.'};}}catch(e){checks.project={ok:false,fix:e.message};}
+  try{
+   const root=await projectRoot(v.root);
+   checks.project={ok:true,root};
+   try{
+    const config=JSON.parse(await readFile(path.join(root,'.dart_tool','package_config.json'),'utf8'));
+    if(!Array.isArray(config?.packages))throw new Error('Invalid package configuration.');
+    const packageNames=new Set(config.packages.map(pkg=>pkg?.name));
+    if(!packageNames.has('flutter')){
+     checks.dependencies={ok:false,fix:'Select a Flutter package and run flutter pub get in the trusted project.'};
+    }else if(!packageNames.has('flutter_test')){
+     checks.dependencies={ok:false,fix:'Add flutter_test (sdk: flutter) under dev_dependencies in pubspec.yaml, then run flutter pub get.'};
+    }else{
+     checks.dependencies={ok:true};
+    }
+   }catch{
+    checks.dependencies={ok:false,fix:'Run flutter pub get in the trusted project to regenerate the package configuration.'};
+   }
+  }catch(e){checks.project={ok:false,fix:e.message};}
   try{const r=await run('flutter',['--version'],{cwd:process.cwd(),timeout:30000});checks.flutter={ok:true,version:r.out.trim()};}catch(e){checks.flutter={ok:false,fix:'Install Flutter SDK, add flutter to PATH, and verify flutter --version.',detail:e.message};}
   const ok=Object.values(checks).every(x=>x.ok);console.log(JSON.stringify({ok,checks},null,2));if(!ok)process.exitCode=1;
  }

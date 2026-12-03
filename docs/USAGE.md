@@ -68,7 +68,7 @@ These capabilities are included in the verified Alpha 8 GitHub release:
 | --- | --- |
 | Skill not discovered | Reload the host; select its explicit installer agent ID. |
 | Flutter not found | Ensure Flutter SDK is installed and on the agent shell PATH. |
-| Dependencies missing | Run doctor, then flutter pub get only in the authorized project. |
+| Dependencies missing | In the trusted Flutter package, confirm `flutter_test` is declared under `dev_dependencies` with `sdk: flutter`, then run `flutter pub get` and `flutter-lens doctor`. |
 | Widget needs providers or state | Create an explicit isolated buildPreview fixture. |
 | Image not visible to agent | Open the returned PNG with an image-reading tool. If unavailable, state that visual review is incomplete. |
 | Native plugin missing | Use a supported test double or a real device for native integration. |
