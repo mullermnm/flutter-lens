@@ -4,19 +4,22 @@ import {parseArgs} from 'node:util';
 import {realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {render,discover,frameworks} from './index.mjs';
-import {devices,within} from './core.mjs';
+import {devices,within,resolveInside} from './core.mjs';
+import {readPng,inspectPng,comparePng} from './png.mjs';
 const {values:config}=parseArgs({options:{root:{type:'string'},'trusted-workspace':{type:'boolean'}},strict:true});
 const configuredRoot=config.root??process.env.FLUTTER_LENS_ROOT;
 const trusted=config['trusted-workspace']===true||process.env.FLUTTER_LENS_TRUSTED==='true';
 if(trusted&&!configuredRoot)throw new Error('Explicit --root or FLUTTER_LENS_ROOT required for trusted rendering.');
 const root=await realpath(configuredRoot??process.cwd());
 const props={framework:{type:'string',enum:['flutter','swiftui','compose']},gradleTask:{type:'string'},testClass:{type:'string'},sources:{type:'array',items:{type:'string'},maxItems:16},project:{type:'string',description:'Relative project folder inside the configured workspace. Defaults to .'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},device:{type:'string',enum:Object.keys(devices)},theme:{type:'string',enum:['light','dark']},width:{type:'integer'},height:{type:'integer'},pixelRatio:{type:'number'},settleMs:{type:'integer'},fontFile:{type:'string'}};
-const tools=[{name:'list_frameworks',description:'List supported, experimental and planned frameworks.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'list_devices',description:'List headless viewport presets.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'discover_screens',description:'Find candidate Flutter widgets by source inspection (heuristic).',inputSchema:{type:'object',properties:{project:props.project},additionalProperties:false}},{name:'render_screen',description:'Render a trusted Flutter preview to a real PNG. For Flutter use file and widget or fixture; experimental SwiftUI requires framework swiftui, macOS and an explicit Swift fixture; Compose requires framework compose, gradleTask and testClass.',inputSchema:{type:'object',properties:props,additionalProperties:false}}];
+const tools=[{name:'inspect_png',description:'Validate an existing workspace PNG and return dimensions and hash.',inputSchema:{type:'object',properties:{file:{type:'string'}},required:['file'],additionalProperties:false}},{name:'compare_screens',description:'Compare two existing workspace-relative PNG screenshots of the same viewport; returns change metrics and a highlighted PNG diff.',inputSchema:{type:'object',properties:{before:{type:'string'},after:{type:'string'},threshold:{type:'integer',minimum:0,maximum:255}},required:['before','after'],additionalProperties:false}},{name:'list_frameworks',description:'List supported, experimental and planned frameworks.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'list_devices',description:'List headless viewport presets.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'discover_screens',description:'Find candidate Flutter widgets by source inspection (heuristic).',inputSchema:{type:'object',properties:{project:props.project},additionalProperties:false}},{name:'render_screen',description:'Render a trusted Flutter preview to a real PNG. For Flutter use file and widget or fixture; experimental SwiftUI requires framework swiftui, macOS and an explicit Swift fixture; Compose requires framework compose, gradleTask and testClass.',inputSchema:{type:'object',properties:props,additionalProperties:false}}];
 const text=t=>({type:'text',text:t});
 async function call(name,args={}){
  if(!args||typeof args!=='object'||Array.isArray(args))throw new Error('Invalid arguments.');
- const allowed=name==='render_screen'?Object.keys(props):name==='discover_screens'?['project']:[];
+ const allowed=name==='render_screen'?Object.keys(props):name==='discover_screens'?['project']:name==='inspect_png'?['file']:name==='compare_screens'?['before','after','threshold']:[];
  if(Object.keys(args).some(k=>!allowed.includes(k)))throw new Error('Unknown tool argument.');
+ if(name==='inspect_png')return {content:[text(JSON.stringify(inspectPng(await readPng(await resolveInside(root,args.file)))))]};
+ if(name==='compare_screens'){const {image,...metrics}=comparePng(await readPng(await resolveInside(root,args.before)),await readPng(await resolveInside(root,args.after)),{threshold:args.threshold??0,makeDiff:true});if(image.length>16000000)throw new Error('Diff PNG exceeds 16 MB.');return {content:[text(JSON.stringify(metrics)),{type:'image',mimeType:'image/png',data:image.toString('base64')}]};}
  if(name==='list_frameworks')return {content:[text(JSON.stringify(frameworks))]};
  if(name==='list_devices')return {content:[text(JSON.stringify(devices))]};
  const project=await realpath(path.resolve(root,args.project??'.'));
@@ -35,7 +38,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
  const base={jsonrpc:'2.0',id:msg.id};
  try{
   let result;
-  if(msg.method==='initialize'){initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.4'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};}
+  if(msg.method==='initialize'){initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.5'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};}
   else if(msg.method==='ping')result={};
   else if(!initialized){send({...base,error:{code:-32002,message:'Initialize first'}});continue;}
   else if(msg.method==='tools/list')result={tools};

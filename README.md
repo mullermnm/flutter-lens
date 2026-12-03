@@ -6,7 +6,7 @@ Render actual Flutter UI to PNGs, without opening a phone, emulator or browser. 
 
 [![Verify](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/mullermnm/flutter-lens/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **Developer preview — alpha.4.** Real Flutter rendering, MCP PNG responses and skill installation passed in [Linux CI](https://github.com/mullermnm/flutter-lens/actions/runs/46934380249). All three OS unit jobs and release packaging passed in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46983527623); actual agent-client visual review remains a stable-release gate (not verified in this alpha). Do not rely on this as your only native-device test.
+> **Developer preview — alpha.5 (development).** Real Flutter rendering, MCP PNG responses and skill installation passed in [Linux CI](https://github.com/mullermnm/flutter-lens/actions/runs/46934380249). All three OS unit jobs and release packaging passed in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46983527623); actual agent-client visual review remains a stable-release gate (not verified in this alpha). Do not rely on this as your only native-device test.
 
 ## Actual render evidence
 
@@ -80,3 +80,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.
 Flutter is the first verified backend on Linux. The experimental SwiftUI/macOS adapter produced PNG screenshots in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46982492783); macOS SwiftUI is not iOS simulation. Experimental Android Compose/Paparazzi has passed actual PNG capture and visual review in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589). A separate React Native Skia canvas research prototype has passed its own test, but is not part of this alpha. General React Native rendering is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). The verified alpha release artifact and account-authorized publication steps are in [the publishing guide](docs/PUBLISHING.md). npm and MCP Registry publication are pending owner execution.
 
 [MIT License](LICENSE)
+
+## Development: visual regression
+
+This unreleased alpha.5 development branch adds `inspect --file preview.png` and `compare --before baseline.png --after preview.png --out diff.png --threshold 8` to the CLI, plus MCP `inspect_png` and `compare_screens`. Pixel comparison uses same-size 8-bit non-interlaced grayscale/RGB/RGBA images composited on white. It reports changed pixels, percentage, bounds and maximum/mean differences; the optional PNG highlights pixels over threshold. The validator checks CRC, critical chunks and bounded decompression. These changes require fresh CI and are not part of the verified alpha.4 artifact.

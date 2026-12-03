@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.5 (development, unreleased)
+
+- Validate PNG chunk CRCs, structure, bounded decompression and scanlines rather than trusting headers alone.
+- Add screenshot inspection, pixel-level comparison metrics and highlighted diff PNG via CLI and MCP.
+- Add real encoded test fixtures and regression tests for corrupt images, transparency, thresholds and workspace path confinement.
+
 ## 0.1.0-alpha.4 (unpublished candidate)
 
 - Experimental Android Compose/Paparazzi adapter using explicit fixture test, temporary PNG and validated viewport.

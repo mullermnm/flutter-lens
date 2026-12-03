@@ -6,7 +6,9 @@ import {spawnSync} from 'node:child_process';
 import {normalizeViewport,checkPng,discover,resolveInside} from '../src/core.mjs';
 import {render,harness} from '../src/flutter.mjs';
 import {adapterFor} from '../src/index.mjs';
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+l3ZkAAAAASUVORK5CYII=','base64');
+import {encodeRgba,parsePng,comparePng,inspectPng} from '../skills/flutter-lens/scripts/png.mjs';
+const solid=(w,h,color=255)=>encodeRgba(w,h,Buffer.alloc(w*h*4,color));
+const png=solid(1,1);
 async function setup(t){const root=await mkdtemp(path.join(os.tmpdir(),'lens-test-'));t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(path.join(root,'lib'));await writeFile(path.join(root,'pubspec.yaml'),'name: sample\n');await writeFile(path.join(root,'lib','home.dart'),'class HomePage extends StatelessWidget {}');return root;}
 test('viewport defaults, limits, device lookup',()=>{assert.deepEqual(normalizeViewport({}),{width:390,height:844,pixelRatio:2});assert.throws(()=>normalizeViewport({width:1}));assert.throws(()=>normalizeViewport({device:'constructor'}));assert.throws(()=>normalizeViewport({width:1600,height:2400,pixelRatio:3}));});
 test('PNG header parsing',()=>{assert.deepEqual(checkPng(png),{width:1,height:1});assert.throws(()=>checkPng(Buffer.from('not a png')));});
@@ -14,9 +16,9 @@ test('discovery and containment',async t=>{const root=await setup(t);assert.deep
 test('harness generation',()=>{const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:2},dark:true});assert.match(code,/preview\.HomePage\(\)/);assert.match(code,/Size\(780, 1688\)/);assert.match(code,/Brightness.dark/);assert.match(code,/boundary.toImage\(pixelRatio: 2\)/);});
 test('untrusted execution and invalid class blocked',async t=>{const root=await setup(t);await assert.rejects(render({root}),/trusted/);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage(); evil'}),/class name/);});
 test('mocked subprocess failure cleans generated test',async t=>{const root=await setup(t);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{runner:async(command,args)=>{assert.equal(command,'flutter');assert.match(await readFile(path.join(root,args.at(-1)),'utf8'),/preview.HomePage/);throw new Error('mock failure');}}),/mock failure/);assert.ok(!(await readdir(root)).includes('test'));});
-test('mocked successful render plumbing (not real pixels)',async t=>{const root=await setup(t);const result=await render({root,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1},{runner:async(cmd,args)=>{const file=path.join(root,args.at(-1));const fake=Buffer.from(png);fake.writeUInt32BE(100,16);fake.writeUInt32BE(100,20);await writeFile(path.join(path.dirname(file),'capture.png'),fake);}});assert.equal(result.mimeType,'image/png');assert.deepEqual(result.dimensions,{width:100,height:100});assert.ok(!(await readdir(root)).includes('test'));});
+test('mocked successful render plumbing (not real pixels)',async t=>{const root=await setup(t);const result=await render({root,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1},{runner:async(cmd,args)=>{const file=path.join(root,args.at(-1));const fake=solid(100,100);await writeFile(path.join(path.dirname(file),'capture.png'),fake);}});assert.equal(result.mimeType,'image/png');assert.deepEqual(result.dimensions,{width:100,height:100});assert.ok(!(await readdir(root)).includes('test'));});
 test('unsupported adapters are not advertised as implemented',()=>assert.throws(()=>adapterFor('react-native'),/Unsupported/));
-test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,4);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
+test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,6);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
 test('installed skill is self-contained without repo or node_modules',async t=>{
  const root=await setup(t);
  const {cp}=await import('node:fs/promises');
@@ -61,7 +63,7 @@ test('SwiftUI experimental harness and shared adapter contract',async t=>{
  let calls=0,temp;
  const result=await universalRender({framework:'swiftui',root,trusted:true,fixture:'Preview.swift',width:100,height:100,pixelRatio:1},{platform:'darwin',arch:'arm64',runner:async(cmd,args)=>{
   if(calls++===0){assert.equal(cmd,'xcrun');assert.equal(args[0],'swiftc');assert.ok(args.includes(path.join(await import('node:fs/promises').then(x=>x.realpath(root)),'Preview.swift')));temp=path.dirname(args.at(-1));assert.match(await readFile(path.join(temp,'LensCapture.swift'),'utf8'),/ImageRenderer/);}
-  else{const fake=Buffer.from(png);fake.writeUInt32BE(100,16);fake.writeUInt32BE(100,20);await writeFile(args[0],fake);}
+  else{const fake=solid(100,100);await writeFile(args[0],fake);}
  }});
  assert.equal(calls,2);assert.equal(result.framework,'swiftui');assert.deepEqual(result.dimensions,{width:100,height:100});await assert.rejects(readFile(path.join(temp,'capture.png')),/ENOENT/);
 });
@@ -81,9 +83,36 @@ test('Compose uses explicit test target, fresh temporary PNG and viewport enviro
  let output;
  const result=await universalRender(args,{platform:'linux',runner:async(cmd,argv,opts)=>{
    assert.equal(cmd,'gradle');assert.ok(argv.includes('--tests'));assert.equal(opts.env.FLUTTER_LENS_WIDTH,'100');
-   output=opts.env.FLUTTER_LENS_PNG;const fake=Buffer.from(png);fake.writeUInt32BE(100,16);fake.writeUInt32BE(100,20);await writeFile(output,fake);
+   output=opts.env.FLUTTER_LENS_PNG;const fake=solid(100,100);await writeFile(output,fake);
  }});
  assert.equal(result.framework,'compose');assert.deepEqual(result.dimensions,{width:100,height:100});
  await assert.rejects(readFile(output),/ENOENT/);
  await assert.rejects(renderCompose(args,{platform:'linux',runner:async()=>{}}),/did not write/);
+});
+
+test('full PNG validation rejects truncated, checksum-corrupt and header-only images',()=>{
+ const image=solid(100,100);assert.deepEqual(checkPng(image),{width:100,height:100});
+ assert.throws(()=>checkPng(image.subarray(0,33)),/Invalid PNG/);
+ const broken=Buffer.from(image);broken[25]^=1;assert.throws(()=>checkPng(broken),/CRC/);
+ assert.throws(()=>checkPng(Buffer.concat([image,Buffer.from([0])])),/trailing/);
+ assert.equal(inspectPng(image).sha256.length,64);
+});
+test('pixel diff measures visible changes, bounds and threshold; decodes own diff',()=>{
+ const a=Buffer.alloc(16,255),b=Buffer.from(a);b[4]=0;
+ const first=encodeRgba(2,2,a),second=encodeRgba(2,2,b);
+ const same=comparePng(first,first);assert.equal(same.changedPixels,0);assert.equal(same.bounds,null);
+ const result=comparePng(first,second,{makeDiff:true});
+ assert.equal(result.changedPixels,1);assert.equal(result.changedPercent,25);assert.deepEqual(result.bounds,{x:1,y:0,width:1,height:1});assert.equal(result.maxDifference,255);
+ assert.equal(parsePng(result.image,{decode:true}).pixels[4],255);
+ assert.equal(comparePng(first,second,{threshold:255}).changedPixels,0);
+ assert.throws(()=>comparePng(first,solid(1,1)),/dimensions differ/);
+ const x=encodeRgba(1,1,Buffer.from([0,0,0,0])),y=encodeRgba(1,1,Buffer.from([255,255,255,0]));assert.equal(comparePng(x,y).changedPixels,0);
+});
+test('CLI and MCP expose actual comparison and path containment',async t=>{
+ const root=await setup(t);await writeFile(path.join(root,'a.png'),solid(2,2));await writeFile(path.join(root,'b.png'),encodeRgba(2,2,Buffer.from([0,0,0,255,...Array(12).fill(255)])));
+ const cli=spawnSync(process.execPath,['bin/lens.mjs','compare','--before',path.join(root,'a.png'),'--after',path.join(root,'b.png'),'--out',path.join(root,'diff.png')],{cwd:new URL('..',import.meta.url),encoding:'utf8'});
+ assert.equal(cli.status,0,cli.stderr);assert.equal(JSON.parse(cli.stdout).changedPixels,1);assert.deepEqual(checkPng(await readFile(path.join(root,'diff.png'))),{width:2,height:2});
+ const msgs=[{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18'}},{jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'compare_screens',arguments:{before:'a.png',after:'b.png'}}},{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'inspect_png',arguments:{file:path.join(root,'a.png')}}}];
+ const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:msgs.map(x=>JSON.stringify(x)).join('\n')+'\n',encoding:'utf8',timeout:10000});
+ assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(JSON.parse(lines[1].result.content[0].text).changedPixels,1);assert.equal(lines[1].result.content[1].type,'image');assert.equal(lines[2].result.isError,true);
 });
