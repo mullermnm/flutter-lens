@@ -22,13 +22,25 @@ npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/
 
 For the self-contained agent skill, use the one-command skill installation below. The [release page](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) also includes the exact npm tarball and registry metadata. See [verification evidence](docs/VERIFICATION-EVIDENCE.md).
 
-## Install — one command
+## Install for all supported coding agents — one command
 
 ```sh
-npx skills add mullermnm/flutter-lens --skill flutter-lens -g -y
+npx skills add mullermnm/flutter-lens --skill flutter-lens --agent '*' -g -y
 ```
 
-Run this once to install the skill in supported detected coding agents. Requires Node.js 20+ and a Flutter SDK on PATH for rendering. Restart or reload your agent if it does not discover the new skill immediately. No manual repo clone or separate Flutter Lens npm package is needed. For project-only installation, omit `-g`. For agent selection, omit `-y`.
+For Claude Code, Codex, Cursor and Antigravity only:
+
+```sh
+npx skills add mullermnm/flutter-lens --skill flutter-lens -a claude-code -a codex -a cursor -a antigravity -g -y
+```
+
+The upstream installer targets supported clients, including Gemini CLI, OpenCode, Windsurf and more. See [agent compatibility](skills/flutter-lens/references/agent-compatibility.md). The current skills installer requires Node 22.20+; the bundled renderer requires Node 20+.
+
+### Require it for Flutter UI work
+
+Append the [project rule](skills/flutter-lens/references/project-rule.md) to your existing project instructions (AGENTS.md, CLAUDE.md or the relevant client rules). This makes render → inspect → fix → re-render a declared completion requirement. It cannot override host permissions or guarantee automatic skill selection.
+
+Run this once to install the skill in supported detected coding agents. Requires a compatible Node version and a Flutter SDK on PATH for rendering. Restart or reload your agent if it does not discover the new skill immediately. No manual repo clone or separate Flutter Lens npm package is needed. For project-only installation, omit `-g`. For interactive agent selection, omit `--agent '*'` and `-y`.
 
 ### Use it naturally
 
@@ -87,7 +99,7 @@ For development only, clone the repository and run `npm run lint`, `npm test`, a
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). The implementation is inside the skill's scripts directory, with thin root CLI and module entry points. Contributions to font handling, fixture coverage, cross-platform support and real agent integration are welcome.
 
-Flutter rendering is verified on Linux, Windows and macOS. The experimental SwiftUI/macOS adapter produced PNG screenshots in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46982492783); macOS SwiftUI is not iOS simulation. Experimental Android Compose/Paparazzi has passed actual PNG capture and visual review in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589). A separate React Native Skia canvas research prototype has passed its own test, but is not part of this alpha. General React Native rendering is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). The verified alpha release artifact and account-authorized publication steps are in [the publishing guide](docs/PUBLISHING.md). The GitHub prerelease is public; npm and MCP Registry publication still require account authorization.
+Flutter rendering is verified on Linux, Windows and macOS. The experimental SwiftUI/macOS adapter produced PNG screenshots in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46982492783); macOS SwiftUI is not iOS simulation. Experimental Android Compose/Paparazzi has passed actual PNG capture and visual review in [CI](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589). A separate React Native Skia canvas research prototype has passed its own test, but is not part of this alpha. General React Native rendering is not implemented. See [universal rendering](docs/UNIVERSAL-RENDERING.md) and [maintainer publishing](docs/PUBLISHING.md). The verified alpha release artifact and account-authorized publication steps are in [the publishing guide](docs/PUBLISHING.md). The GitHub prerelease is public. The maintainer reported npm accepted Alpha 6; public npm availability and MCP Registry registration still need verification. The latest repository skill instructions are newer than the frozen Alpha 6 package.
 
 [MIT License](LICENSE)
 

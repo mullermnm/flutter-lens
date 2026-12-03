@@ -1,6 +1,6 @@
 # Alpha launch kit
 
-Status: public GitHub Alpha 6 released; community posts prepared, not posted. npm and MCP Registry publication remain pending. Never claim live agent compatibility, native-device parity, measured speedups or general React Native support.
+Status: public GitHub Alpha 6 released; community posts prepared, not posted. The maintainer reported npm accepted Alpha 6, but public npm lookup and MCP registration remain unverified. Never claim live agent compatibility, native-device parity, measured speedups or general React Native support.
 
 ## Primary launch: r/FlutterDev
 
@@ -11,7 +11,7 @@ Title: I built a headless screenshot skill for Flutter coding agents — looking
 Body:
 I maintain Flutter Lens, a free MIT-licensed tool for the missing visual-feedback loop in AI-assisted Flutter development. It uses the Flutter widget-test engine to render an actual widget to a PNG, then the agent can inspect it and iterate.
 
-Install: `npx skills add mullermnm/flutter-lens --skill flutter-lens -g -y`
+Install: `npx skills add mullermnm/flutter-lens --skill flutter-lens --agent '*' -g -y`
 
 Source: https://github.com/mullermnm/flutter-lens
 Verified release: https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6

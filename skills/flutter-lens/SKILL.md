@@ -1,14 +1,18 @@
 ---
 name: flutter-lens
-description: Automatically render and visually inspect actual Flutter screenshots whenever building, editing, debugging, reviewing or comparing Flutter screens, widgets, layouts, themes or responsive UI. Use before declaring UI work complete, even if the user did not explicitly ask for a screenshot. No emulator, phone or browser needed for supported previews.
+description: Required visual verification workflow for Flutter UI tasks. Use when creating, editing, debugging, reviewing, redesigning, comparing, or fixing Flutter screens, widgets, layouts, typography, themes, overflow, responsive UI, or design fidelity. Render and inspect actual PNGs before declaring Flutter UI work complete, even when screenshots were not explicitly requested. No emulator, phone or browser required for supported previews.
 ---
 # Flutter Lens
 
 Use this skill for visual verification as part of normal Flutter UI development. This skill includes a self-contained Node CLI; no separate Flutter Lens package, repo clone or MCP setup is required. Node 20+ and the Flutter SDK are prerequisites.
 
-## When to use
+## Required completion gate
 
-After creating or materially changing a Flutter screen, and whenever you need to know what it actually looks like, render and inspect it. Use before claiming visual completion or fidelity to a reference. Do not render unrelated backend-only changes. Respect the user's permission settings, workspace trust and available tools.
+For relevant Flutter UI work, this skill is part of the normal definition of done, not an optional screenshot request. Before finishing, obtain an actual PNG of the changed widget, inspect it with an image-capable tool, correct observed issues, and re-render when needed. Check relevant alternate viewport, theme or application state. For backend-only changes, skip rendering. If any prerequisite or permission prevents verification, report the precise blocker and label visual verification incomplete rather than claiming success. Never override a user's instruction or host trust policy.
+
+## Agent-independent execution
+
+Use the same workflow in Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, Windsurf, GitHub Copilot and other skill-capable agents. Prefer the bundled Node script; MCP is optional. Resolve the actual installed skill directory using the host's skill context. Use the host's own shell and image-reading capabilities, not hardcoded agent tool names. If skill loading is unavailable, use the project rule and CLI fallback in [references/agent-compatibility.md](references/agent-compatibility.md).
 
 ## Workflow
 

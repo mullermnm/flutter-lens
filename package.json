@@ -1,6 +1,6 @@
 {
   "name": "flutter-lens-dev",
-  "version": "0.1.0-alpha.6",
+  "version": "0.1.0-alpha.7",
   "description": "Give AI coding agents eyes for Flutter UI: local headless screenshot renderer, skill and MCP.",
   "type": "module",
   "license": "MIT",
@@ -41,7 +41,11 @@
     "screenshots",
     "headless",
     "ai",
-    "visual-testing"
+    "visual-testing",
+    "claude-code",
+    "codex",
+    "cursor",
+    "antigravity"
   ],
   "bugs": {
     "url": "https://github.com/mullermnm/flutter-lens/issues"
