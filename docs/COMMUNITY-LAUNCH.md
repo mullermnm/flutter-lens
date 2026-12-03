@@ -47,3 +47,11 @@ I'd welcome feedback from Flutter teams using coding agents, particularly on dif
 ## Publication boundaries
 
 Post only with authorized account access and after checking the chosen community's current rules. Use a showcase thread if required; the public rules pages did not expose their full rules text to the research tool. No unsolicited promotional comments on older discussions, fake engagement, or cross-post flooding. Metricool brand 8554828 reports no social network connected. Direct Reddit publishing connector unavailable. No post was sent. Skills.sh catalog entry could not be independently verified; Glama submission is owner-led.
+
+## Zero-budget distribution update
+
+No paid scheduler or ads. Use native site accounts and GitHub Issues/Insights to track qualified installs and feedback. Prioritize FlutterDev, Codex, Claude Code weekly showcase, official Flutter community (https://flutter.dev/community), skills.sh and technical articles. Claude Code moderator guidance: https://www.reddit.com/r/ClaudeCode/comments/1vdcl09/small_rclaudecode_cleanup_new_flairs_rules_filters/. Verify current rules before posting; do not assume a past showcase is still open.
+
+Skills.sh discovery is driven by genuine CLI installation telemetry (https://skills.sh/docs/faq). Do not manufacture installs. Product Hunt offers free launches from personal accounts; no vote solicitation (https://help.producthunt.com/en/articles/17734646-8-launch-faq-and-myths). Show HN is suitable for a working tool, but its rules prohibit AI-generated or AI-edited text; the maintainer must write and submit original text personally (https://news.ycombinator.com/showhn.html and https://news.ycombinator.com/newsguidelines.html).
+
+Record post URL, channel, date, relevant comments, verified installs where available, reproducible issues and subsequent fixes. Missing metrics are unknown, not zero. Do not automate community posts or replies. Use only the verified release and actual demo; no claims of measured adoption before the benchmark is run.
