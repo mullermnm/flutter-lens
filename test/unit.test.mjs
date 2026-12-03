@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,mkdir,rm,readdir,readFile} from 'node:fs/promises';
+import {mkdtemp,writeFile,mkdir,rm,readdir,readFile,realpath} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {spawnSync,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {normalizeViewport,checkPng,discover,resolveInside} from '../src/core.mjs';
-import {render,harness} from '../src/flutter.mjs';
+import {normalizeViewport,checkPng,discover,resolveInside,projectRoot,flutterPackageConfig} from '../src/core.mjs';
+import {render,harness,sdkMaterialFonts} from '../src/flutter.mjs';
 import {adapterFor} from '../src/index.mjs';
 import {encodeRgba,parsePng,comparePng,inspectPng} from '../skills/flutter-lens/scripts/png.mjs';
 const solid=(w,h,color=255)=>encodeRgba(w,h,Buffer.alloc(w*h*4,color));
@@ -56,8 +57,6 @@ test('doctor checks resolved Flutter widget-test dependencies',async t=>{
 
 test('SDK font discovery and harness registration',async t=>{
  const root=await setup(t);
- const {sdkMaterialFonts}=await import('../src/flutter.mjs');
- const {pathToFileURL}=await import('node:url');
  const sdk=path.join(root,'fake-sdk'),pkg=path.join(sdk,'packages','flutter'),fonts=path.join(sdk,'bin','cache','artifacts','material_fonts');
  await mkdir(pkg,{recursive:true});await mkdir(fonts,{recursive:true});await mkdir(path.join(root,'.dart_tool'));
  await writeFile(path.join(fonts,'Roboto-Regular.ttf'),'fixture-not-a-real-font');
@@ -65,6 +64,36 @@ test('SDK font discovery and harness registration',async t=>{
  const found=await sdkMaterialFonts(root);assert.deepEqual(found.Roboto,[path.join(fonts,'Roboto-Regular.ttf')]);
  const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:2},sdkFonts:found});
  assert.match(code,/FontLoader\('Roboto'\)/);assert.match(code,/Roboto-Regular\.ttf/);
+});
+
+test('workspace members use shared package resolution and SDK fonts',async t=>{
+ const workspace=await setup(t);
+ const app=path.join(workspace,'packages','app');
+ const configDir=path.join(workspace,'.dart_tool');
+ const sdk=path.join(workspace,'sdk');
+ const fonts=path.join(sdk,'bin','cache','artifacts','material_fonts');
+ await mkdir(app,{recursive:true});
+ await mkdir(configDir);
+ await mkdir(fonts,{recursive:true});
+ await writeFile(path.join(workspace,'pubspec.yaml'),'name: sample\nworkspace:\n  - packages/app\n');
+ await writeFile(path.join(app,'pubspec.yaml'),'name: app\nresolution: workspace\n');
+ await writeFile(path.join(fonts,'Roboto-Regular.ttf'),'fixture font');
+
+ const configPath=path.join(configDir,'package_config.json');
+ const packages=[{name:'app',rootUri:'../packages/app/'},{name:'flutter',rootUri:'../sdk/packages/flutter/'},{name:'flutter_test'}];
+ await writeFile(configPath,JSON.stringify({packages}));
+ const root=await projectRoot(app);
+ assert.deepEqual((await flutterPackageConfig(root)).packages,packages);
+ assert.deepEqual((await sdkMaterialFonts(root)).Roboto,[path.join(await realpath(fonts),'Roboto-Regular.ttf')]);
+ const doctor=spawnSync(process.execPath,['bin/lens.mjs','doctor','--root',app],{
+  cwd:new URL('..',import.meta.url),encoding:'utf8',timeout:10000,env:{...process.env,PATH:''},
+ });
+ assert.ifError(doctor.error);
+ assert.deepEqual(JSON.parse(doctor.stdout).checks.dependencies,{ok:true});
+
+ packages[0].rootUri='../';
+ await writeFile(configPath,JSON.stringify({packages}));
+ await assert.rejects(flutterPackageConfig(root),/No package configuration/);
 });
 
 test('canonical project paths work through directory aliases',async t=>{

@@ -6,16 +6,16 @@ import {withProjectLock} from './project-lock.mjs';
 import {fingerprintFiles,sameFingerprints,renderInputFiles} from './provenance.mjs';
 import {validateFrameTimes} from './animation-times.mjs';
 import {constructorExpression} from './constructor-args.mjs';
-import {projectRoot,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
+import {projectRoot,flutterPackageConfig,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
 const ident=/^[A-Z][A-Za-z0-9_]*$/;
 const dartString=s=>"'"+s.replaceAll('\\','\\\\').replaceAll("'","\\'").replaceAll('$','\\$').replaceAll('\n','\\n').replaceAll('\r','\\r')+"'";
 // Resolve existing SDK fonts without downloading or redistributing font files.
 export async function sdkMaterialFonts(root){
   try{
-    const config=path.join(root,'.dart_tool','package_config.json');
-    const pkg=JSON.parse(await readFile(config,'utf8')).packages.find(x=>x.name==='flutter');
+    const {file,packages}=await flutterPackageConfig(root);
+    const pkg=packages.find(pkg=>pkg?.name==='flutter');
     if(!pkg||typeof pkg.rootUri!=='string')return {};
-    const uri=new URL(pkg.rootUri,pathToFileURL(config));
+    const uri=new URL(pkg.rootUri,pathToFileURL(file));
     if(uri.protocol!=='file:')return {};
     const directory=path.resolve(fileURLToPath(uri),'..','..','bin','cache','artifacts','material_fonts');
     const families={Roboto:['Roboto-Regular.ttf','Roboto-Medium.ttf','Roboto-Bold.ttf','Roboto-Italic.ttf','Roboto-MediumItalic.ttf','Roboto-BoldItalic.ttf'],RobotoCondensed:['RobotoCondensed-Regular.ttf','RobotoCondensed-Bold.ttf'],MaterialIcons:['MaterialIcons-Regular.otf']};
