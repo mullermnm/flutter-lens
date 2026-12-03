@@ -1,4 +1,4 @@
-name: Release Alpha 9 after verification
+name: Release approved GitHub prerelease after verification
 on:
   workflow_run:
     workflows: [Verify]
@@ -6,9 +6,9 @@ on:
     branches: [main]
 permissions:
   contents: write
-  actions: write
+  actions: read
 concurrency:
-  group: release-alpha9
+  group: release-github-prerelease
   cancel-in-progress: false
 jobs:
   release:
@@ -18,7 +18,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_ID: ${{ github.event.workflow_run.id }}
       VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
-      TAG: v0.1.0-alpha.9
+      # Advance only when a new GitHub prerelease is approved.
+      VERSION: 0.1.0-alpha.10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +36,7 @@ jobs:
           git merge-base --is-ancestor "$VERIFIED_SHA" HEAD
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
           jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$VERIFIED_SHA" '.head_branch == "main" and .head_repository.full_name == $repo and .head_sha == $sha and .path == ".github/workflows/ci.yml" and .conclusion == "success" and .status == "completed" and (.event == "push" or .event == "workflow_dispatch")' "$RUNNER_TEMP/run.json"
-          if ! git show "$VERIFIED_SHA:package.json" | jq -e '.name == "flutter-lens-dev" and .version == "0.1.0-alpha.9"'; then
+          if ! git show "$VERIFIED_SHA:package.json" | jq -e --arg version "$VERSION" '.name == "flutter-lens-dev" and .version == $version'; then
             echo "eligible=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -43,8 +44,9 @@ jobs:
           for job in 'unit (ubuntu-latest)' 'unit (windows-latest)' 'unit (macos-latest)' 'flutter-render' 'flutter-host-render (windows-latest)' 'flutter-host-render (macos-latest)' 'compose-experimental' 'release-package' 'install-skill (codex, .agents/skills/flutter-lens)' 'install-skill (claude-code, .claude/skills/flutter-lens)' 'install-skill (cursor, .agents/skills/flutter-lens)' 'install-skill (antigravity, .agents/skills/flutter-lens)'; do
             jq -e --arg job "$job" 'any(.jobs[]; .name == $job and .conclusion == "success")' "$RUNNER_TEMP/jobs.json"
           done
+          TAG="v$VERSION"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Alpha 9 already released; refusing to replace immutable assets."
+            echo "$TAG already released; refusing to replace immutable assets."
             echo "eligible=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -65,13 +67,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PACKAGE=candidate/flutter-lens-dev-0.1.0-alpha.9.tgz
+          TAG="v$VERSION"
+          PACKAGE="candidate/flutter-lens-dev-$VERSION.tgz"
           test -s "$PACKAGE"
           git show "$VERIFIED_SHA:server.json" | cmp - candidate/server.json
           tar -xOf "$PACKAGE" package/server.json | cmp - candidate/server.json
-          tar -xOf "$PACKAGE" package/package.json | jq -e '.name == "flutter-lens-dev" and .version == "0.1.0-alpha.9" and .mcpName == "io.github.mullermnm/flutter-lens"'
+          tar -xOf "$PACKAGE" package/package.json | jq -e --arg version "$VERSION" '.name == "flutter-lens-dev" and .version == $version and .mcpName == "io.github.mullermnm/flutter-lens"'
           sha256sum "$PACKAGE"
-          gh release create "$TAG" "$PACKAGE" candidate/server.json --repo "$GITHUB_REPOSITORY" --target "$VERIFIED_SHA" --prerelease --title "Flutter Lens 0.1.0-alpha.9" --notes "Verified developer preview: project-local rendering locks, selected-input fingerprints, actionable failure recovery and repeat-render reproducibility tests. CI: https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID. Installation matrix covers Claude Code, Codex, Cursor and Antigravity; live agent choice and native-device parity are not verified. SwiftUI and Compose remain experimental."
+          gh release create "$TAG" "$PACKAGE" candidate/server.json --repo "$GITHUB_REPOSITORY" --target "$VERIFIED_SHA" --prerelease --title "Flutter Lens $VERSION" --notes "Verified developer preview with clearer Flutter setup diagnostics and shared Dart Pub workspace support. See CHANGELOG.md for changes. CI: https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID. Installation matrix covers Claude Code, Codex, Cursor and Antigravity. SwiftUI and Compose remain experimental."
       - name: Record distribution status
         if: steps.gate.outputs.eligible == 'true'
         run: echo "GitHub release is public. npm and MCP publication require verified trusted publisher authorization; see docs/PUBLISHING.md."

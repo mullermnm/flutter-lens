@@ -5,7 +5,7 @@ import os from 'node:os';import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {normalizeViewport,checkPng,discover,resolveInside,projectRoot,flutterPackageConfig} from '../src/core.mjs';
+import {normalizeViewport,checkPng,discover,resolveInside,projectRoot,flutterPackageConfig,rendererVersion} from '../src/core.mjs';
 import {render,harness,sdkMaterialFonts} from '../src/flutter.mjs';
 import {adapterFor} from '../src/index.mjs';
 import {encodeRgba,parsePng,comparePng,inspectPng} from '../skills/flutter-lens/scripts/png.mjs';
@@ -30,6 +30,9 @@ test('installed skill is self-contained without repo or node_modules',async t=>{
  assert.equal(child.status,0,child.stderr);assert.equal(JSON.parse(child.stdout)[0].widget,'HomePage');
  const devices=spawnSync(process.execPath,[path.join(installed,'scripts','lens.mjs'),'devices'],{cwd:root,encoding:'utf8',timeout:10000});
  assert.equal(devices.status,0,devices.stderr);assert.equal(JSON.parse(devices.stdout).phone.width,390);
+ const version=spawnSync(process.execPath,[path.join(installed,'scripts','lens.mjs'),'--version'],{cwd:root,encoding:'utf8',timeout:10000});
+ assert.equal(version.status,0,version.stderr);
+ assert.equal(version.stdout.trim(),rendererVersion);
 });
 
 test('doctor checks resolved Flutter widget-test dependencies',async t=>{

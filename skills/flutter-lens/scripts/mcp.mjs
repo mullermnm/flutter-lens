@@ -3,7 +3,7 @@ import {parseArgs} from 'node:util';
 import {realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {render,discover,frameworks} from './index.mjs';
-import {devices,within,resolveInside} from './core.mjs';
+import {devices,within,resolveInside,rendererVersion} from './core.mjs';
 import {readPng,inspectPng,comparePng} from './png.mjs';
 import {saveWorkspacePng,workspaceOutput} from './artifacts.mjs';
 import {review} from './review.mjs';
@@ -57,7 +57,7 @@ async function handle(msg,controller){
   let result;
   if(msg.method==='initialize'){
    if(initialized){send({...base,error:{code:-32600,message:'Already initialized'}});return;}
-   initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.9'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};
+   initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:rendererVersion},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};
   }else if(msg.method==='ping')result={};
   else if(!initialized){send({...base,error:{code:-32002,message:'Initialize first'}});return;}
   else if(msg.method==='tools/list')result={tools};
