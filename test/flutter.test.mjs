@@ -55,8 +55,12 @@ test('real Flutter interaction scenario captures changed widget state',{timeout:
  await run('flutter',['pub','get'],{cwd:root});
  const input={root,trusted:true,file:'lib/interaction.dart',widget:'InteractionPage',pixelRatio:1};
  const before=await render(input);
- const after=await render({...input,steps:[{action:'tap',key:'show-details'},{action:'expectPresent',text:'Balance: 2400 ETB'}]});
+ const after=await render({...input,elements:true,steps:[{action:'tap',key:'show-details'},{action:'expectPresent',text:'Balance: 2400 ETB'}]});
  assert.equal(after.scenario.completed,2);
+ assert.ok(after.elements.elements.some(n=>n.key==='show-details'&&n.bounds.width>0));
+ assert.equal(after.elements.textIncluded,false);assert.ok(after.elements.elements.every(n=>!Object.hasOwn(n,'text')));
+ const scaled=await render({...input,elements:true,includeText:true,textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]});
+ assert.ok(scaled.elements.elements.some(n=>n.text==='Show details'));assert.notEqual(scaled.imageSha256,before.imageSha256);
  assert.notEqual(before.imageSha256,after.imageSha256);
  if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-before.png'),before.image);await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-after.png'),after.image);}
 });

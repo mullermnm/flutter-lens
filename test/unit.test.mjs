@@ -181,3 +181,14 @@ test('bounded scenario validation rejects ambiguous or unsupported actions',asyn
  assert.match(dart,/expected exactly one matching widget/);
  assert.ok(dart.indexOf('tester.tap(lensFinder0)')<dart.indexOf('boundary.toImage'));
 });
+
+test('element inspection and environment validation are bounded and text is opt-in',async()=>{
+ const {harness,validateEnvironment}=await import('../skills/flutter-lens/scripts/flutter.mjs');
+ assert.throws(()=>validateEnvironment({textScale:100}),/textScale/);
+ assert.throws(()=>validateEnvironment({direction:'other'}),/direction/);
+ assert.throws(()=>validateEnvironment({safeArea:[0,-1,0,0]}),/safeArea/);
+ assert.throws(()=>validateEnvironment({includeText:true}),/requires elements/);
+ const opts={importUri:'package:example/page.dart',widget:'Page',viewport:{width:390,height:844,pixelRatio:1},elementsOutput:'elements.json',environment:validateEnvironment({textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]})};
+ const h=harness(opts);assert.match(h,/TextScaler.linear\(1.5\)/);assert.match(h,/TextDirection.rtl/);assert.match(h,/top: 24/);assert.match(h,/nodes.length >= 200/);assert.doesNotMatch(h,/node\['text'\] =/);
+ assert.match(harness({...opts,includeText:true}),/node\['text'\] =/);
+});

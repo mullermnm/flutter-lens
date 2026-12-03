@@ -118,3 +118,5 @@ The local stdio server now has bounded incoming messages and queued requests, ca
 ## Interactive widget previews (Alpha 7 development)
 
 Render a real final-state screenshot after bounded tap, enterText, drag, presence assertion and pump steps. See [interaction scenarios](skills/flutter-lens/references/interaction-scenarios.md). New CI validates a real changed state before this capability is released. [Product research](docs/PRODUCT-RESEARCH.md) explains the differentiation and evidence-led priorities.
+
+Alpha 7 development also adds bounded element snapshots (widget types, ValueKeys and logical geometry), opt-in Text labels, text scaling, RTL and synthetic safe-area inputs. No native-device or accessibility certification is implied. CI must verify the new implementation before release.

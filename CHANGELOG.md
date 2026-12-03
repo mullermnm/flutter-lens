@@ -5,6 +5,7 @@
 - Skill-first, agent-independent Flutter UI verification completion gate.
 - Explicit all-agent and primary four-agent installation commands, project rule and CLI fallback.
 - Actual skill installation and rendering matrix for Codex, Claude Code, Cursor and Antigravity (CI verification pending).
+- Bounded runtime widget geometry snapshots, optional text labels, text scale, RTL and synthetic safe-area previews.
 - Bounded Flutter widget-test interactions and final-state PNG capture; real integration test pending.
 - Alpha 6 remains the frozen public release; this version is not yet published.
 
