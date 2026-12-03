@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.11
+
+- Run `flutter-lens demo --out preview.png` with Node.js and Flutter installed to render a bundled screen from an empty directory without a Flutter project checkout or an emulator.
+- The local MCP setup guide shows how to verify a server connection and discover a screen before requesting a render.
+
 ## 0.1.0-alpha.10
 
 - `doctor` checks for resolved Flutter and Flutter test packages and explains how to fix missing dependencies.
