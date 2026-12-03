@@ -40,7 +40,7 @@ Flutter Lens renders actual Flutter widgets into PNG screenshots on your machine
 </tr>
 </table>
 
-> **Developer preview.** Start with the published Alpha 6 release. The default branch contains newer development features. See [releases](https://github.com/mullermnm/flutter-lens/releases) for the latest verified package.
+> **Developer preview.** [Alpha 7](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.7) passed all twelve verification jobs and is available through GitHub. npm and MCP Registry publication for Alpha 7 remain pending; use the pinned GitHub release below.
 
 ## Quick start
 
@@ -49,10 +49,10 @@ Flutter Lens renders actual Flutter widgets into PNG screenshots on your machine
 ### 1. Install the skill
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.6 --skill flutter-lens --agent '*' -g -y
+npx skills add mullermnm/flutter-lens@v0.1.0-alpha.7 --skill flutter-lens --agent '*' -g -y
 ```
 
-The installer supports Claude Code, Codex, Cursor, Antigravity and other compatible hosts. Reload your agent if needed. Omit `-g` for a project-only installation. To try the latest development skill, omit `@v0.1.0-alpha.6`.
+The installer supports Claude Code, Codex, Cursor, Antigravity and other compatible hosts. Reload your agent if needed. Omit `-g` for a project-only installation. To try the latest development skill, omit `@v0.1.0-alpha.7`.
 
 ### 2. Open your Flutter project and ask your agent
 
@@ -65,8 +65,8 @@ The agent can use the bundled renderer to discover the widget, produce a screens
 From the root of a trusted Flutter project:
 
 ```sh
-npx --yes --package=flutter-lens-dev@0.1.0-alpha.6 flutter-lens doctor
-npx --yes --package=flutter-lens-dev@0.1.0-alpha.6 flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz flutter-lens doctor
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage
 ```
 
 Replace the file and widget with your own. The command returns the absolute path of the real PNG. Open that image to inspect the result. Use `--out preview.png` to save it to a new file.
@@ -82,14 +82,14 @@ Replace the file and widget with your own. The command returns the absolute path
 | Pixel comparison | Review changes against a matching-size reference PNG |
 | Local CLI and MCP | Use images and structured results in your preferred agent |
 
-All six capabilities are included in the published Alpha 6. The newer development branch adds bounded widget interactions, element geometry, reference review, reusable state cases and synthetic text-scale, RTL and safe-area conditions. See [development status](docs/PRODUCT-TASKS.md), rather than assuming unreleased features are available in the pinned package.
+Alpha 7 also includes bounded widget interactions, element geometry, reference review, reusable state cases and synthetic text-scale, RTL and safe-area conditions. These passed the [complete verification suite](https://github.com/mullermnm/flutter-lens/actions/runs/47175216073). See [development status](docs/PRODUCT-TASKS.md) for subsequent work.
 
 ## Compatibility
 
 | Host or framework | Status |
 | --- | --- |
 | Flutter · Linux, Windows, macOS | Actual rendering verified |
-| Claude Code, Codex, Cursor, Antigravity | Skill installer targets; four-client installation tests on the development branch |
+| Claude Code, Codex, Cursor, Antigravity | Verified skill installation and actual render in CI for all four; live agent behavior unverified |
 | Other Agent Skills-compatible hosts | Portable skill; compatibility depends on host capabilities |
 | MCP clients | Local stdio server with image responses and SDK smoke tests |
 | SwiftUI · macOS / Jetpack Compose · Android Layoutlib | Experimental fixture-based renderers |
@@ -99,6 +99,7 @@ Actual autonomous skill selection and visual reasoning in live agent sessions ar
 
 ## Documentation
 
+- [Reproducible demo](docs/DEMO.md) — real screenshot walkthrough and regeneration
 - [Usage guide](docs/USAGE.md) — CLI, fixtures, matrix, comparison and troubleshooting
 - [Agent skill](skills/flutter-lens/SKILL.md) — agent-facing workflow and safe execution
 - [Architecture](docs/ARCHITECTURE.md) — renderer design and adapter boundaries
@@ -110,7 +111,7 @@ Actual autonomous skill selection and visual reasoning in live agent sessions ar
 The published package contains a local stdio MCP server. For Codex:
 
 ```sh
-codex mcp add flutter-lens -- npx --yes --package=flutter-lens-dev@0.1.0-alpha.6 flutter-lens-mcp --root /absolute/path/to/project --trusted-workspace
+codex mcp add flutter-lens -- npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz flutter-lens-mcp --root /absolute/path/to/project --trusted-workspace
 ```
 
 For Claude Code, replace `codex` with `claude`. Other clients can configure the same command and arguments in their local MCP settings. Replace the path with your own trusted project. Use the skill alone if you do not need MCP.

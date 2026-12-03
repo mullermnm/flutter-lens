@@ -1,5 +1,12 @@
 # Publishing Flutter Lens
 
+## Current release — Alpha 7
+
+[GitHub Alpha 7 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.7) is public and immutable. All twelve jobs passed in [main verification 47175216073](https://github.com/mullermnm/flutter-lens/actions/runs/47175216073). Source commit: `a3c8cadf2d6fe5466d0b562bb30dec0325f6b831`. Tarball SHA-256: `1b95ff9ca19c6364cd87718f8249cb606d4a6914c4d69af6a95419d793571ff7`.
+
+The original npm workflow parsed a relative tarball path as a Git repository; PR #24 fixed that. The retry [47179607480](https://github.com/mullermnm/flutter-lens/actions/runs/47179607480) signed provenance but received E404 from npm on the PUT. Verify the authorized trusted publisher settings (owner `mullermnm`, repository `flutter-lens`, workflow filename `publish.yml`, environment `public-release`, direct publish enabled). Do not rebuild the package or share credentials. If trusted publishing is not available, the owner can publish the exact release tarball interactively and run registry-only with Verify run ID `47175216073`. Do not republish an existing version. Alpha 6 npm/MCP registration already succeeded; its historical setup instructions follow.
+
+
 ## Approved scope
 
 Alpha 6 is an open-source developer preview, not a stable or certified native-device renderer. The maintainer has elected to gather live Codex and Claude Code results after publishing the alpha. Do not assert that those clients have been verified. Stable promotion remains gated on real client and representative application testing.
@@ -39,7 +46,7 @@ Alternatively, use the official mcp-publisher binary from https://github.com/mod
     mcp-publisher login github
     mcp-publisher publish server.json
 
-Use an account authorized for the namespace. Never overwrite a published version. Verify the public registry listing before advertising it. The workflow and live registry publication have not yet been exercised end to end.
+Use an account authorized for the namespace. Never overwrite a published version. Verify the public registry listing before advertising it. Alpha 6 registry publication succeeded in [run 47172099417](https://github.com/mullermnm/flutter-lens/actions/runs/47172099417).
 
 ## Subsequent releases
 

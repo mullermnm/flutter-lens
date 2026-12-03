@@ -1,11 +1,11 @@
 # Flutter Lens usage guide
 
-For the currently published Alpha 6, pin the npm package in commands below. Newer features described in the default branch are development features until their own release verification succeeds.
+Alpha 7 is publicly available as a verified GitHub prerelease. The commands below pin that immutable release rather than relying on npm publication, which is still pending. Alpha 6 remains available through npm.
 
 ## Install
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.6 --skill flutter-lens --agent '*' -g -y
+npx skills add mullermnm/flutter-lens@v0.1.0-alpha.7 --skill flutter-lens --agent '*' -g -y
 ```
 
 For only four target clients, use `-a claude-code -a codex -a cursor -a antigravity` instead of the wildcard. Restart the client after installation if discovery is delayed. See [agent compatibility](../skills/flutter-lens/references/agent-compatibility.md). The upstream installer needs Node 22.20+; the renderer needs Node 20+ and Flutter SDK.
@@ -15,12 +15,12 @@ For only four target clients, use `-a claude-code -a codex -a cursor -a antigrav
 From a trusted Flutter project:
 
 ```sh
-npx --yes --package=flutter-lens-dev@0.1.0-alpha.6 flutter-lens doctor
-npx --yes --package=flutter-lens-dev@0.1.0-alpha.6 flutter-lens discover
-npx --yes --package=flutter-lens-dev@0.1.0-alpha.6 flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage --out preview.png
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz flutter-lens doctor
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz flutter-lens discover
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage --out preview.png
 ```
 
-The published npm version is tagged next, not latest. Alternatively use the exact [GitHub release tarball](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6) as the `--package` value. The examples below assume the CLI is available on PATH; otherwise prefix each with the pinned npm exec invocation above.
+The commands use the exact [Alpha 7 GitHub release tarball](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.7). The examples below assume the CLI is available on PATH; otherwise prefix each with the pinned npm exec invocation above.
 
 ### Fixtures
 
@@ -51,11 +51,11 @@ Comparison supports same-size, non-interlaced 8-bit grayscale/RGB/RGBA PNGs comp
 
 ## Optional local MCP
 
-Use a stdio configuration with command `npx` and args `["--yes","--package=flutter-lens-dev@0.1.0-alpha.6","flutter-lens-mcp","--root","/absolute/path/to/project","--trusted-workspace"]`. Only enable trust after reviewing the project. Registry identifier: `io.github.mullermnm/flutter-lens`.
+Use a stdio configuration with command `npx` and args `["--yes","--package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.7/flutter-lens-dev-0.1.0-alpha.7.tgz","flutter-lens-mcp","--root","/absolute/path/to/project","--trusted-workspace"]`. Only enable trust after reviewing the project. Registry identifier: `io.github.mullermnm/flutter-lens`.
 
-## Development branch features
+## Alpha 7 interactive review features
 
-These are source-tree capabilities, not claims about the published Alpha 6 package:
+These capabilities are included in the verified Alpha 7 GitHub release:
 
 - [Interaction scenarios](../skills/flutter-lens/references/interaction-scenarios.md)
 - [Reference review and named cases](../skills/flutter-lens/references/review-recipes.md)
