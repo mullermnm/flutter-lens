@@ -6,8 +6,9 @@ Goal: one local PNG contract for different UI frameworks, no synthetic screensho
 | --- | --- | --- |
 | Flutter | flutter test + RepaintBoundary | Linux real-render CI passed |
 | SwiftUI | macOS swiftc + SwiftUI ImageRenderer | Experimental; macOS PNG capture passed twice (runs 46963279215 and 46982492783); example visual review passed (see VERIFICATION-EVIDENCE.md) |
-| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental; SDK provisioning passed; test Kotlin compilation failed on AWT imports; isolated report-writer fix pending verification |
-| React Native | Investigate supported offscreen native renderers | Research; no adapter yet |
+| Android/Jetpack Compose | JVM layoutlib via Paparazzi | Experimental; Experimental; actual PNG integration and visual review passed (run 46984427589) |
+| React Native Skia | Headless CanvasKit CPU rendering | Research branch only; real canvas PNG verified |
+| General React Native | Fabric to native rendering | Research; no adapter yet |
 
 ## SwiftUI prototype
 
@@ -32,3 +33,5 @@ MCP uses framework: compose, gradleTask and testClass. Native Compose setup is e
 ## Next
 
 See [React Native backend research](REACT-NATIVE-RESEARCH.md) for a promising Fabric → Android Layoutlib approach, upstream licensing and distribution blockers, and acceptance criteria. Do not pretend browser rendering or Skia-only canvases are equivalent to native view rendering.
+
+The separate [Skia research branch](https://github.com/mullermnm/flutter-lens/tree/research/rn-skia-headless) passed [its actual PNG test](https://github.com/mullermnm/flutter-lens/actions/runs/46986775125). It renders a compatible Skia scene, not ordinary RN views. It is not in the alpha npm package.

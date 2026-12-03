@@ -1,28 +1,50 @@
-# Maintainer release guide
+# Publishing Flutter Lens
 
-Current candidate: flutter-lens-dev@0.1.0-alpha.4 (proposed registry identifier; confirm name availability and publisher ownership before publication).
+## Approved scope
 
-## Gate
+Alpha 4 is an open-source developer preview, not a stable or certified native-device renderer. The maintainer has elected to gather live Codex and Claude Code results after publishing the alpha. Do not assert that those clients have been verified. Stable promotion remains gated on real client and representative application testing.
 
-Pass all Flutter release checks (unit matrix, real Flutter render, skill installation, packed package smoke). Inspect real images and run the actual Codex/Claude client test. SwiftUI and Compose are experimental; do not market them as verified native support. Review the exact commit and npm tarball. Do not publish an unverified stable version.
+## Verified release candidate
 
-## npm
+Use [Verify run 46984427589](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589), commit c9c713a940b3f23ce88384c104003fe1ee39d092. All jobs passed, including the three OS unit jobs, real Flutter PNG and skill installation, Compose PNG capture, and package validation. Download [npm-release-candidate](https://github.com/mullermnm/flutter-lens/actions/runs/46984427589/artifacts/15661513372) and extract it.
 
-On a maintainer machine, authenticate with npm login and confirm npm whoami. Enable account 2FA and complete any interactive prompts. Check npm view flutter-lens-dev name version (404 may mean not published, but does not reserve the name). If the name belongs to someone else, choose a scoped package you own and update package.json, its matching executable name, server.json and docs before publishing.
+Tarball: flutter-lens-dev-0.1.0-alpha.4.tgz
+SHA-256: 3c8fefec5691bc46533a5383dc600be42ea6ebbe650a4a7cc04433dbe7de0424
 
-Download the npm-release-candidate artifact from the successful Verify workflow, extract it and inspect the tarball. Run npm publish ./flutter-lens-dev-0.1.0-alpha.4.tgz --access public --tag next only after verifying the release checklist. Alternatively use npm pack from the reviewed repository revision. Do not publish from an old artifact. Verify with npm view flutter-lens-dev@0.1.0-alpha.4 and test a fresh npx installation. Keep the prerelease on next, not latest. Never share npm credentials or tokens in issues, chats or source. Future releases can use npm trusted publishing via GitHub OIDC after configuring the exact authorized workflow and ownership.
+The exact tarball was independently installed offline and CLI and MCP initialization passed. Its experimental status notes are conservative and predate the latest Compose evidence. Do not rebuild a newer revision under the same package version once this version is published.
 
-## MCP Registry
+## First npm release (owner authorization)
 
-Metadata lives at server.json. The npm package must be published first, with mcpName matching the server name io.github.mullermnm/flutter-lens. Install mcp-publisher from the official https://github.com/modelcontextprotocol/registry/releases page. Run mcp-publisher validate server.json, mcp-publisher login github, and mcp-publisher publish server.json from the verified release directory. Authenticate as the GitHub owner. If your installed publisher version differs, consult its --help. Do not publish until the npm package and exact version are live and the metadata matches. Official guide: https://modelcontextprotocol.io/registry/quickstart.
+On the maintainer's machine, in the extracted release directory:
 
-The registry config requests the workspace path and keeps execution trust disabled until explicitly opted in. MCP clients must support image content. Do not claim that the registry listing automatically installs the skill.
+    npm login
+    npm whoami
+    npm view flutter-lens-dev name version --registry=https://registry.npmjs.org
 
+If the name exists, confirm your account owns the package and the target version has never been published. If it is not found, attempt publication only after confirming the package identifier is intended; a 404 does not reserve a name. For permission errors or a name collision, stop. Do not publish to another owner's package. Enable 2FA and complete any interactive npm challenges yourself.
 
-## Account-authorized CI publication
+    npm publish ./flutter-lens-dev-0.1.0-alpha.4.tgz --access public --tag next
+    npm view flutter-lens-dev@0.1.0-alpha.4 version dist.integrity mcpName
+    npx --yes --package=flutter-lens-dev@0.1.0-alpha.4 flutter-lens devices
 
-The Publish verified prerelease workflow is manual-only. It downloads the exact npm artifact produced by a completed Verify run on the current main commit, checks the required Flutter jobs, checks the package version and namespace, validates server.json with a version-and-checksum-pinned official publisher, and authenticates to the MCP Registry using GitHub OIDC. Experimental backend jobs are tracked separately and do not certify support. The maintainer must confirm visual and live-agent review before dispatch.
+Do not send npm credentials or tokens to anyone. The prerelease is intentionally tagged next, not latest.
 
-For the first npm package version, publish the verified tarball manually from your authenticated terminal using the instructions above. Then open https://github.com/mullermnm/flutter-lens/actions/workflows/publish.yml and dispatch main in registry-only mode with the verified run ID. This avoids sharing any token. For subsequent releases, in npm package settings configure Trusted Publishing for GitHub user mullermnm, repository flutter-lens, workflow publish.yml, environment public-release, and allow npm publish. Configure the GitHub public-release environment to restrict deployments to main and require maintainer review where supported. Use npm-and-registry mode only after configuring this trust relationship. The workflow is prepared but its live publication has not been tested. Official npm instructions: https://docs.npmjs.com/trusted-publishers/ . Registry OIDC instructions: https://modelcontextprotocol.io/registry/github-actions .
+## Official MCP Registry
 
-If an npm version is already published, use registry-only to avoid attempting to overwrite an immutable release. Do not authorize publication if the package name belongs to another publisher. If the registry publication fails, inspect the logs and retry registry-only for the same verified version.
+Once the public npm version is visible, open [Publish verified prerelease](https://github.com/mullermnm/flutter-lens/actions/workflows/publish.yml), choose main, enter Verify run ID 46984427589, choose registry-only, and check approve_alpha_release only after reviewing this release. The workflow verifies a completed main-branch run, checks all required jobs, checks the verified commit is an ancestor of main, checks out that exact commit, downloads its artifact, validates its metadata and confirms the registry npm tarball integrity matches the approved artifact. GitHub OIDC authenticates the MCP namespace io.github.mullermnm/flutter-lens.
+
+Alternatively, use the official mcp-publisher binary from https://github.com/modelcontextprotocol/registry/releases, in the extracted release directory:
+
+    mcp-publisher validate server.json
+    mcp-publisher login github
+    mcp-publisher publish server.json
+
+Use an account authorized for the namespace. Never overwrite a published version. Verify the public registry listing before advertising it. The workflow and live registry publication have not yet been exercised end to end.
+
+## Subsequent releases
+
+Configure npm trusted publishing in the published package settings for GitHub owner mullermnm, repo flutter-lens, workflow publish.yml and environment public-release. Restrict that GitHub environment to main and require maintainer approval where supported. Then use npm-and-registry mode for a new, verified immutable alpha version. See https://docs.npmjs.com/trusted-publishers/ and https://modelcontextprotocol.io/registry/quickstart.
+
+## Stable release
+
+Live Codex and Claude Code automatic skill discovery, actual image inspection, real app fixtures and native-fidelity limitations must be reviewed before a stable release. General React Native remains unsupported. The Skia research branch is not shipped in this alpha.

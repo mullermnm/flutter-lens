@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       verify_run_id:
-        description: "Verify run ID for this exact main commit (release-package must pass)"
+        description: "Completed Verify run on main (release-package must pass)"
         required: true
         type: string
       mode:
@@ -12,8 +12,8 @@ on:
         type: choice
         options: [registry-only, npm-and-registry]
         default: registry-only
-      agent_and_visual_review:
-        description: "Maintainer confirms actual Codex/Claude visual review and release checklist"
+      approve_alpha_release:
+        description: "Maintainer approves reviewed alpha artifact; live agent testing remains unverified"
         required: true
         type: boolean
         default: false
@@ -26,13 +26,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && github.repository == 'mullermnm/flutter-lens' && inputs.agent_and_visual_review
+    if: github.ref == 'refs/heads/main' && github.repository == 'mullermnm/flutter-lens' && inputs.approve_alpha_release
     runs-on: ubuntu-latest
     environment: public-release
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -47,10 +48,15 @@ jobs:
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/verify-run.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" > "$RUNNER_TEMP/verify-jobs.json"
-          jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '.head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/ci.yml" and .status == "completed" and (.event == "push" or .event == "workflow_dispatch")' "$RUNNER_TEMP/verify-run.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/ci.yml" and .status == "completed" and (.event == "push" or .event == "workflow_dispatch")' "$RUNNER_TEMP/verify-run.json"
+          VERIFIED_SHA="$(jq -r '.head_sha' "$RUNNER_TEMP/verify-run.json")"
+          [[ "$VERIFIED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$VERIFIED_SHA" "$GITHUB_SHA"
           for job in 'unit (ubuntu-latest)' 'unit (windows-latest)' 'unit (macos-latest)' 'flutter-render' 'install-skill' 'release-package'; do
             jq -e --arg job "$job" 'any(.jobs[]; .name == $job and .conclusion == "success")' "$RUNNER_TEMP/verify-jobs.json"
           done
+          git checkout --detach "$VERIFIED_SHA"
+          echo "Releasing reviewed source commit $VERIFIED_SHA"
       - uses: actions/download-artifact@v4
         with:
           name: npm-release-candidate
@@ -73,6 +79,8 @@ jobs:
           tar -xOf "$PACKAGE" package/server.json | cmp - server.json
           echo "PACKAGE=$PACKAGE" >> "$GITHUB_ENV"
           echo "PACKAGE_SPEC=$NAME@$VERSION" >> "$GITHUB_ENV"
+          INTEGRITY="sha512-$(openssl dgst -sha512 -binary "$PACKAGE" | openssl base64 -A)"
+          echo "EXPECTED_INTEGRITY=$INTEGRITY" >> "$GITHUB_ENV"
       - name: Install and validate pinned registry publisher
         shell: bash
         run: |
@@ -90,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5; do
-            if npm view "$PACKAGE_SPEC" mcpName --json --registry=https://registry.npmjs.org | jq -e '. == "io.github.mullermnm/flutter-lens"'; then exit 0; fi
+            if npm view "$PACKAGE_SPEC" mcpName --json --registry=https://registry.npmjs.org | jq -e '. == "io.github.mullermnm/flutter-lens"' && npm view "$PACKAGE_SPEC" dist.integrity --json --registry=https://registry.npmjs.org | jq -e --arg expected "$EXPECTED_INTEGRITY" '. == $expected'; then exit 0; fi
             sleep 10
           done
           exit 1
