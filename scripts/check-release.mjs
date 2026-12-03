@@ -11,5 +11,5 @@ assert.equal(server.packages[0].transport.type,'stdio');
 assert.equal(pkg.bin[pkg.name],pkg.bin['flutter-lens-mcp']);
 assert.ok(pkg.files.includes('skills'));
 assert.equal(pkg.publishConfig.tag,'next');
-for(const file of ['skills/flutter-lens/SKILL.md','skills/flutter-lens/scripts/lens.mjs','skills/flutter-lens/scripts/mcp.mjs','skills/flutter-lens/scripts/swiftui.mjs','skills/flutter-lens/scripts/compose.mjs','skills/flutter-lens/scripts/png.mjs',...Object.values(pkg.bin)])await access(new URL('../'+file,import.meta.url));
+for(const file of ['skills/flutter-lens/SKILL.md','skills/flutter-lens/scripts/lens.mjs','skills/flutter-lens/scripts/mcp.mjs','skills/flutter-lens/scripts/swiftui.mjs','skills/flutter-lens/scripts/compose.mjs','skills/flutter-lens/scripts/png.mjs','skills/flutter-lens/scripts/artifacts.mjs',...Object.values(pkg.bin)])await access(new URL('../'+file,import.meta.url));
 console.log('Release package and MCP metadata agree:',pkg.name,pkg.version,server.name);

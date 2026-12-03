@@ -6,12 +6,13 @@ import path from 'node:path';
 import {render,discover,frameworks} from './index.mjs';
 import {devices,within,resolveInside} from './core.mjs';
 import {readPng,inspectPng,comparePng} from './png.mjs';
+import {saveWorkspacePng,workspaceOutput} from './artifacts.mjs';
 const {values:config}=parseArgs({options:{root:{type:'string'},'trusted-workspace':{type:'boolean'}},strict:true});
 const configuredRoot=config.root??process.env.FLUTTER_LENS_ROOT;
 const trusted=config['trusted-workspace']===true||process.env.FLUTTER_LENS_TRUSTED==='true';
 if(trusted&&!configuredRoot)throw new Error('Explicit --root or FLUTTER_LENS_ROOT required for trusted rendering.');
 const root=await realpath(configuredRoot??process.cwd());
-const props={framework:{type:'string',enum:['flutter','swiftui','compose']},gradleTask:{type:'string'},testClass:{type:'string'},sources:{type:'array',items:{type:'string'},maxItems:16},project:{type:'string',description:'Relative project folder inside the configured workspace. Defaults to .'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},device:{type:'string',enum:Object.keys(devices)},theme:{type:'string',enum:['light','dark']},width:{type:'integer'},height:{type:'integer'},pixelRatio:{type:'number'},settleMs:{type:'integer'},fontFile:{type:'string'}};
+const props={outputFile:{type:'string',description:'Optional new project-relative PNG path. Parent must exist; never overwrites.'},framework:{type:'string',enum:['flutter','swiftui','compose']},gradleTask:{type:'string'},testClass:{type:'string'},sources:{type:'array',items:{type:'string'},maxItems:16},project:{type:'string',description:'Relative project folder inside the configured workspace. Defaults to .'},file:{type:'string'},widget:{type:'string'},fixture:{type:'string'},device:{type:'string',enum:Object.keys(devices)},theme:{type:'string',enum:['light','dark']},width:{type:'integer'},height:{type:'integer'},pixelRatio:{type:'number'},settleMs:{type:'integer'},fontFile:{type:'string'}};
 const tools=[{name:'inspect_png',description:'Validate an existing workspace PNG and return dimensions and hash.',inputSchema:{type:'object',properties:{file:{type:'string'}},required:['file'],additionalProperties:false}},{name:'compare_screens',description:'Compare two existing workspace-relative PNG screenshots of the same viewport; returns change metrics and a highlighted PNG diff.',inputSchema:{type:'object',properties:{before:{type:'string'},after:{type:'string'},threshold:{type:'integer',minimum:0,maximum:255}},required:['before','after'],additionalProperties:false}},{name:'list_frameworks',description:'List supported, experimental and planned frameworks.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'list_devices',description:'List headless viewport presets.',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'discover_screens',description:'Find candidate Flutter widgets by source inspection (heuristic).',inputSchema:{type:'object',properties:{project:props.project},additionalProperties:false}},{name:'render_screen',description:'Render a trusted Flutter preview to a real PNG. For Flutter use file and widget or fixture; experimental SwiftUI requires framework swiftui, macOS and an explicit Swift fixture; Compose requires framework compose, gradleTask and testClass.',inputSchema:{type:'object',properties:props,additionalProperties:false}}];
 const text=t=>({type:'text',text:t});
 async function call(name,args={}){
@@ -25,7 +26,12 @@ async function call(name,args={}){
  const project=await realpath(path.resolve(root,args.project??'.'));
  if(!within(root,project))throw new Error('Project outside configured workspace.');
  if(name==='discover_screens')return {content:[text(JSON.stringify(await discover({root:project})))]};
- if(name==='render_screen'){const {image,...info}=await render({...args,root:project,trusted});return {content:[{type:'image',data:image.toString('base64'),mimeType:'image/png'},text(JSON.stringify(info))]};}
+ if(name==='render_screen'){
+  if(args.outputFile!==undefined){if(!trusted)throw new Error('Trusted workspace required.');await workspaceOutput(project,args.outputFile);}
+  const {outputFile,...input}=args;const {image,...info}=await render({...input,root:project,trusted});
+  if(outputFile!==undefined){info.path=await saveWorkspacePng(project,outputFile,image);info.workspacePath=path.relative(root,info.path).split(path.sep).join('/');}
+  return {content:[{type:'image',data:image.toString('base64'),mimeType:'image/png'},text(JSON.stringify(info))]};
+ }
  throw new Error('Unknown tool.');
 }
 const send=obj=>process.stdout.write(JSON.stringify(obj)+'\n');

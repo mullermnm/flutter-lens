@@ -20,7 +20,7 @@ function passes(width,height,bits,interlace){
 }
 export function parsePng(buffer,{decode=false}={}){
  if(!Buffer.isBuffer(buffer)||buffer.length<45||buffer.length>MAX_FILE||!buffer.subarray(0,8).equals(signature))invalid('signature or file size');
- let pos=8,header,ended=false,seenData=false,dataEnded=false,palette=false;const data=[];let count=0;
+ let pos=8,header,ended=false,seenData=false,dataEnded=false,palette=false,transparency=false,animated=false;const data=[];let count=0;
  while(pos<buffer.length){
   if(++count>20000||pos+12>buffer.length)invalid('chunk bounds');
   const len=buffer.readUInt32BE(pos),type=buffer.toString('ascii',pos+4,pos+8),end=pos+12+len;
@@ -36,6 +36,8 @@ export function parsePng(buffer,{decode=false}={}){
   }else if(type==='PLTE'){
    if(palette||seenData||!len||len%3||len>768||[0,4].includes(header.colorType)||(header.colorType===3&&len/3>2**header.depth))invalid('palette');
    palette=true;
+  }else if(type==='tRNS'){transparency=true;
+  }else if(type==='acTL'){animated=true;
   }else if(type==='IDAT'){
    if(dataEnded||(header.colorType===3&&!palette))invalid('IDAT ordering or missing palette');
    seenData=true;data.push(bytes);
@@ -55,6 +57,7 @@ export function parsePng(buffer,{decode=false}={}){
  if(raw.length!==expected)invalid('decoded scanline size');
  let offset=0;for(const p of layout)for(let y=0;y<p.height;y++){if(raw[offset]>4)invalid('scanline filter');offset+=p.rowBytes+1;}
  if(!decode)return header;
+ if(transparency||animated)throw new Error('Pixel comparison does not yet support color-key/palette transparency or animated PNGs.');
  if(interlace||depth!==8||![0,2,4,6].includes(colorType))throw new Error('Pixel comparison supports non-interlaced 8-bit grayscale, RGB and RGBA PNGs (palette PNGs are not supported).');
  const bpp=channels[colorType],stride=width*bpp,pixels=Buffer.alloc(width*height*4),prior=Buffer.alloc(stride),row=Buffer.alloc(stride);
  function paeth(a,b,c){const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;}

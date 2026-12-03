@@ -23,6 +23,16 @@ test('installed skill and real MCP PNG response',{timeout:360000},async t=>{
  t.after(()=>rm(path.dirname(data.path),{recursive:true,force:true}));
  assert.deepEqual(checkPng(await readFile(data.path)),{width:390,height:844});
  const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});
- const client=spawnSync(process.execPath,[path.join(skill,'scripts','mcp.mjs'),'--root',root,'--trusted-workspace'],{cwd:root,input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1}})].join('\n')+'\n',encoding:'utf8',timeout:150000,maxBuffer:30000000});
- assert.equal(client.status,0,client.stderr);const lines=client.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[1].result.isError,undefined,JSON.stringify(lines[1].result));const im=lines[1].result.content.find(x=>x.type==='image');assert.ok(im);assert.equal(im.mimeType,'image/png');assert.deepEqual(checkPng(Buffer.from(im.data,'base64')),{width:390,height:844});
+ const client=spawnSync(process.execPath,[path.join(skill,'scripts','mcp.mjs'),'--root',root,'--trusted-workspace'],{cwd:root,input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,outputFile:'mcp-preview.png'}})].join('\n')+'\n',encoding:'utf8',timeout:150000,maxBuffer:30000000});
+ assert.equal(client.status,0,client.stderr);const lines=client.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[1].result.isError,undefined,JSON.stringify(lines[1].result));const im=lines[1].result.content.find(x=>x.type==='image');assert.ok(im);assert.equal(im.mimeType,'image/png');assert.deepEqual(checkPng(Buffer.from(im.data,'base64')),{width:390,height:844});assert.deepEqual(await readFile(path.join(root,'mcp-preview.png')),Buffer.from(im.data,'base64'));
+});
+
+test('real responsive preview matrix writes distinct PNGs and manifest',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-matrix-real-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const {renderMatrix}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
+ const result=await renderMatrix({root,trusted:true,file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,variants:'phone:light,compact:dark',outDir:path.join(root,'matrix')});
+ assert.equal(result.ok,true,JSON.stringify(result));assert.deepEqual(result.results.map(x=>x.dimensions),[{width:390,height:844},{width:360,height:800}]);
+ if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});for(const shot of result.results)await cp(shot.path,path.join(process.env.LENS_ARTIFACT_DIR,'matrix-'+shot.device+'-'+shot.theme+'.png'));}
 });

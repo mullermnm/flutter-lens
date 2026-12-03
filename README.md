@@ -84,3 +84,5 @@ Flutter is the first verified backend on Linux. The experimental SwiftUI/macOS a
 ## Development: visual regression
 
 This unreleased alpha.5 development branch adds `inspect --file preview.png` and `compare --before baseline.png --after preview.png --out diff.png --threshold 8` to the CLI, plus MCP `inspect_png` and `compare_screens`. Pixel comparison uses same-size 8-bit non-interlaced grayscale/RGB/RGBA images composited on white. It reports changed pixels, percentage, bounds and maximum/mean differences; the optional PNG highlights pixels over threshold. The validator checks CRC, critical chunks and bounded decompression. These changes require fresh CI and are not part of the verified alpha.4 artifact.
+
+Alpha.5 also adds `matrix --trusted --file lib/page.dart --widget Page --variants phone:light,compact:dark,tablet:light` with per-variant timing, PNGs and a JSON manifest. MCP `render_screen` accepts an optional `outputFile` (new project-relative PNG in an existing directory). Actual Flutter rendering is now tested on Windows/macOS as well as Linux; results for new jobs are pending.

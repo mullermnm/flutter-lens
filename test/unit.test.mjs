@@ -116,3 +116,26 @@ test('CLI and MCP expose actual comparison and path containment',async t=>{
  const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:msgs.map(x=>JSON.stringify(x)).join('\n')+'\n',encoding:'utf8',timeout:10000});
  assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(JSON.parse(lines[1].result.content[0].text).changedPixels,1);assert.equal(lines[1].result.content[1].type,'image');assert.equal(lines[2].result.isError,true);
 });
+
+test('matrix creates safe outputs and reports partial render failures without overwriting',async t=>{
+ const root=await setup(t);const {renderMatrix,parseVariants}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
+ assert.throws(()=>parseVariants('phone:light,phone:light'),/duplicate/);
+ const result=await renderMatrix({trusted:true,root,variants:'phone:light,compact:dark',outDir:path.join(root,'matrix')},{renderer:async input=>{
+  if(input.theme==='dark')throw Error('intentional render failure');
+  return {image:solid(1,1),dimensions:{width:1,height:1},framework:'flutter'};
+ }});
+ assert.equal(result.ok,false);assert.equal(result.results[0].ok,true);assert.equal(result.results[1].ok,false);
+ assert.deepEqual(checkPng(await readFile(result.results[0].path)),{width:1,height:1});
+ assert.equal(JSON.parse(await readFile(path.join(result.directory,'manifest.json'),'utf8')).results.length,2);
+ await assert.rejects(renderMatrix({trusted:true,root,outDir:result.directory},{renderer:async()=>{throw Error('must not run');}}),/EEXIST/);
+});
+test('MCP artifact output confinement rejects traversal, absolute paths, symlinks and overwrites',async t=>{
+ const root=await setup(t);const {saveWorkspacePng,workspaceOutput}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
+ await mkdir(path.join(root,'shots'));const file=await saveWorkspacePng(root,'shots/a.png',png);assert.deepEqual(await readFile(file),png);
+ await assert.rejects(saveWorkspacePng(root,'shots/a.png',png),/EEXIST/);
+ await assert.rejects(workspaceOutput(root,'../escape.png'),/workspace-relative/);
+ await assert.rejects(workspaceOutput(root,path.resolve(root,'escape.png')),/workspace-relative/);
+ const outside=await mkdtemp(path.join(os.tmpdir(),'lens-outside-'));t.after(()=>rm(outside,{recursive:true,force:true}));
+ const {symlink}=await import('node:fs/promises');await symlink(outside,path.join(root,'alias'),'junction');
+ await assert.rejects(workspaceOutput(root,'alias/a.png'),/escapes/);
+});

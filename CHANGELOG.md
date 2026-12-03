@@ -2,6 +2,8 @@
 
 ## 0.1.0-alpha.5 (development, unreleased)
 
+- Add responsive render batches, timing, manifest, and confined optional MCP screenshot persistence.
+- Add actual Flutter integration jobs on Windows and macOS, and test real multi-viewport rendering.
 - Validate PNG chunk CRCs, structure, bounded decompression and scanlines rather than trusting headers alone.
 - Add screenshot inspection, pixel-level comparison metrics and highlighted diff PNG via CLI and MCP.
 - Add real encoded test fixtures and regression tests for corrupt images, transparency, thresholds and workspace path confinement.
