@@ -16,4 +16,5 @@ dependencies {
     implementation("androidx.compose.foundation:foundation:1.6.8")
     implementation("androidx.compose.ui:ui:1.6.8")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.google.android.flexbox:flexbox:3.0.0")
 }

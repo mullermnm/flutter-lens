@@ -1,0 +1,36 @@
+name: React Native native-view preview research
+on:
+  push:
+    branches: ['research/rn-native-views']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rn-native-views:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - run: npm install --prefix research/react-native-views/example --ignore-scripts --no-audit --no-fund
+      - run: node --test research/react-native-views/test.mjs
+        env:
+          LENS_ARTIFACT_DIR: ${{ github.workspace }}/render-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rn-native-views-preview
+          path: render-artifacts/rn-native-views.png
+          if-no-files-found: error
