@@ -1,26 +1,26 @@
 # Flutter Lens usage guide
 
-The commands below use the verified Alpha 9 GitHub prerelease. The npm `next` tag still serves Alpha 6.
+The commands below use the verified Alpha 10 GitHub prerelease. The npm `next` tag still serves Alpha 6.
 
 ## Install
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.9 --skill flutter-lens --agent '*' -g -y
+npx skills add mullermnm/flutter-lens@v0.1.0-alpha.10 --skill flutter-lens --agent '*' -g -y
 ```
 
 For only four target clients, use `-a claude-code -a codex -a cursor -a antigravity` instead of the wildcard. Restart the client after installation if discovery is delayed. See [agent compatibility](../skills/flutter-lens/references/agent-compatibility.md). The upstream installer needs Node 22.20+; the renderer needs Node 20+ and Flutter SDK.
 
 ## CLI basics
 
-From a trusted Flutter project:
+From a trusted Flutter package directory, including a member package in a Dart Pub workspace:
 
 ```sh
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.9/flutter-lens-dev-0.1.0-alpha.9.tgz flutter-lens doctor
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.9/flutter-lens-dev-0.1.0-alpha.9.tgz flutter-lens discover
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.9/flutter-lens-dev-0.1.0-alpha.9.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage --out preview.png
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.10/flutter-lens-dev-0.1.0-alpha.10.tgz flutter-lens doctor
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.10/flutter-lens-dev-0.1.0-alpha.10.tgz flutter-lens discover
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.10/flutter-lens-dev-0.1.0-alpha.10.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage --out preview.png
 ```
 
-The commands use the exact [Alpha 9 GitHub release tarball](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.9). The examples below assume the CLI is available on PATH; otherwise prefix each with the pinned npm exec invocation above.
+The commands use the exact [Alpha 10 GitHub release tarball](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.10). The examples below assume the CLI is available on PATH; otherwise prefix each with the pinned npm exec invocation above.
 
 ### Fixtures
 
