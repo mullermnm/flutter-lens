@@ -37,11 +37,13 @@ Flutter Lens renders actual Flutter widgets into PNG screenshots on your machine
 
 ### 1. Install the skill
 
+Run this from your project root. This example targets Codex only and copies the skill into the project.
+
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.8 --skill flutter-lens --agent '*' -g -y
+npx --yes skills@1.10.0 add mullermnm/flutter-lens@v0.1.0-alpha.8 --skill flutter-lens -a codex --copy -y
 ```
 
-The installer supports Claude Code, Codex, Cursor, Antigravity and other compatible hosts. Reload your agent if needed. Omit `-g` for a project-only installation. To try the latest development skill, omit `@v0.1.0-alpha.8`.
+For Claude Code, Cursor or Antigravity, replace `codex` with `claude-code`, `cursor` or `antigravity`. Reload your agent if needed. Add `-g` only if you want the skill across projects. To try the development branch, omit `@v0.1.0-alpha.8`.
 
 ### 2. Open your Flutter project and ask your agent
 

@@ -5,10 +5,10 @@ Alpha 8 is publicly available as a verified GitHub prerelease. The commands belo
 ## Install
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.8 --skill flutter-lens --agent '*' -g -y
+npx --yes skills@1.10.0 add mullermnm/flutter-lens@v0.1.0-alpha.8 --skill flutter-lens -a codex --copy -y
 ```
 
-For only four target clients, use `-a claude-code -a codex -a cursor -a antigravity` instead of the wildcard. Restart the client after installation if discovery is delayed. See [agent compatibility](../skills/flutter-lens/references/agent-compatibility.md). The upstream installer needs Node 22.20+; the renderer needs Node 20+ and Flutter SDK.
+Run it from your Flutter project root. Replace `codex` with `claude-code`, `cursor` or `antigravity` for a different client. Add `-g` only for a global install. Restart the client after installation if discovery is delayed. See [agent compatibility](../skills/flutter-lens/references/agent-compatibility.md). The upstream installer needs Node 22.20+; the renderer needs Node 20+ and Flutter SDK.
 
 ## CLI basics
 

@@ -8,6 +8,7 @@ import {readPng,inspectPng,comparePng} from './png.mjs';
 import {saveWorkspacePng,workspaceOutput} from './artifacts.mjs';
 import {review} from './review.mjs';
 import {planFlutter} from './flutter-plan.mjs';
+import {VERSION} from './version.mjs';
 const {values:config}=parseArgs({options:{root:{type:'string'},'trusted-workspace':{type:'boolean'}},strict:true});
 const configuredRoot=config.root??process.env.FLUTTER_LENS_ROOT;
 const trusted=config['trusted-workspace']===true||process.env.FLUTTER_LENS_TRUSTED==='true';
@@ -57,7 +58,7 @@ async function handle(msg,controller){
   let result;
   if(msg.method==='initialize'){
    if(initialized){send({...base,error:{code:-32600,message:'Already initialized'}});return;}
-   initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:'0.1.0-alpha.9'},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};
+   initialized=true;result={protocolVersion:versions.includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'flutter-lens',version:VERSION},instructions:'Render only trusted projects. Inspect PNGs; report preview limitations.'};
   }else if(msg.method==='ping')result={};
   else if(!initialized){send({...base,error:{code:-32002,message:'Initialize first'}});return;}
   else if(msg.method==='tools/list')result={tools};
