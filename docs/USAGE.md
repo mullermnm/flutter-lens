@@ -51,7 +51,7 @@ Comparison supports same-size, non-interlaced 8-bit grayscale/RGB/RGBA PNGs comp
 
 ## Optional local MCP
 
-Use a stdio configuration with command `npx` and args `["--yes","--package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.9/flutter-lens-dev-0.1.0-alpha.9.tgz","flutter-lens-mcp","--root","/absolute/path/to/project","--trusted-workspace"]`. Only enable trust after reviewing the project. Registry identifier: `io.github.mullermnm/flutter-lens`.
+Follow the [local MCP setup guide](MCP.md) for Codex, Claude Code, Cursor, Claude Desktop or VS Code. It starts with discovery and adds workspace trust after you've reviewed the project. The official registry identifier is `io.github.mullermnm/flutter-lens`.
 
 ## Interactive review features
 
