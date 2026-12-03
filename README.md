@@ -122,3 +122,7 @@ Render a real final-state screenshot after bounded tap, enterText, drag, presenc
 Alpha 7 development also adds bounded element snapshots (widget types, ValueKeys and logical geometry), opt-in Text labels, text scaling, RTL and synthetic safe-area inputs. No native-device or accessibility certification is implied. CI must verify the new implementation before release.
 
 Alpha 7 adds one-command reference review (current screenshot, pixel diff, diagnostics) and reusable named preview cases for explicit app states and independent animation-time samples. See [review recipes](skills/flutter-lens/references/review-recipes.md). These are development features pending verification.
+
+### Preview parameterized widgets (Alpha 8 development)
+
+Pass primitive constructor values via `--args-json '{"named":{"title":"Example"}}'` or MCP `constructorArgs`. No arbitrary Dart expressions are accepted. Complex app initialization still requires a fixture. This development feature needs CI verification before release.

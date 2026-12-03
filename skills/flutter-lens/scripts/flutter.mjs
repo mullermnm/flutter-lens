@@ -2,6 +2,7 @@ import {mkdir,mkdtemp,readFile,writeFile,rm,stat,realpath,rmdir} from 'node:fs/p
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {constructorExpression} from './constructor-args.mjs';
 import {projectRoot,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
 const ident=/^[A-Z][A-Za-z0-9_]*$/;
 const dartString=s=>"'"+s.replaceAll('\\','\\\\').replaceAll("'","\\'").replaceAll('$','\\$').replaceAll('\n','\\n').replaceAll('\r','\\r')+"'";
@@ -59,8 +60,8 @@ export function validateEnvironment(input={}){
  return {textScale,direction,safeArea};
 }
 
-export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput,steps=[],elementsOutput,includeText=false,environment={textScale:1,direction:'ltr',safeArea:[0,0,0,0]}}){
-  const expression=fixture?'preview.buildPreview()':'preview.'+widget+'()';
+export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput,steps=[],constructorArgs,elementsOutput,includeText=false,environment={textScale:1,direction:'ltr',safeArea:[0,0,0,0]}}){
+  const expression=fixture?'preview.buildPreview()':'preview.'+widget+'('+constructorExpression(constructorArgs)+')';
   const inset='FakeViewPadding(left: '+environment.safeArea[0]*v.pixelRatio+', top: '+environment.safeArea[1]*v.pixelRatio+', right: '+environment.safeArea[2]*v.pixelRatio+', bottom: '+environment.safeArea[3]*v.pixelRatio+')';
   const target=fixture?'target':"MaterialApp(debugShowCheckedModeBanner: false, builder: (context, child) => Directionality(textDirection: TextDirection."+environment.direction+", child: MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear("+environment.textScale+")), child: child!)), theme: ThemeData(brightness: Brightness."+(dark?'dark':'light')+(fontFile?", fontFamily: 'LensPreview'":"")+'), home: target)';
   return [
@@ -139,6 +140,8 @@ export async function render(input,{runner=run}={}){
   const root=await projectRoot(input.root??process.cwd());
   const fixture=input.fixture!==undefined;
   if(fixture&&(input.file!==undefined||input.widget!==undefined))throw new Error('Choose file/widget or fixture, not both.');
+  if(fixture&&input.constructorArgs!==undefined)throw new Error('Constructor arguments are for direct widgets; use buildPreview() for fixtures.');
+  constructorExpression(input.constructorArgs);
   const file=await resolveInside(root,fixture?input.fixture:input.file);
   if(!file.endsWith('.dart')||!(await stat(file)).isFile())throw new Error('Expected a Dart file.');
   if(!fixture&&!ident.test(input.widget??''))throw new Error('Provide a public widget class name.');
@@ -168,7 +171,7 @@ export async function render(input,{runner=run}={}){
     const testFile=path.join(tmp,'capture_test.dart'),png=path.join(tmp,'capture.png'),diagnosticsOutput=input.diagnostics?path.join(tmp,'diagnostics.json'):undefined,elementsOutput=input.elements?path.join(tmp,'elements.json'):undefined;
     const pub=await readFile(path.join(root,'pubspec.yaml'),'utf8'),pkg=pub.match(/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m)[1];
     const importUri=within(path.join(root,'lib'),file)?'package:'+pkg+'/'+path.relative(path.join(root,'lib'),file).split(path.sep).join('/'):path.relative(tmp,file).split(path.sep).join('/');
-    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput,steps,elementsOutput,includeText:input.includeText===true,environment}),{flag:'wx'});
+    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput,steps,constructorArgs:input.constructorArgs,elementsOutput,includeText:input.includeText===true,environment}),{flag:'wx'});
     await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000});
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB. Choose a smaller viewport.');
     const image=await readFile(png),dimensions=checkPng(image);
@@ -176,6 +179,6 @@ export async function render(input,{runner=run}={}){
     const diagnostics=diagnosticsOutput?JSON.parse(await readFile(diagnosticsOutput,'utf8')):undefined;
     const elements=elementsOutput?JSON.parse(await readFile(elementsOutput,'utf8')):undefined;
     const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
-    return {image,...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture,environment},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
+    return {image,...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture,environment,constructorArgsProvided:input.constructorArgs!==undefined},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
 }

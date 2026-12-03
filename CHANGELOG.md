@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.8 — development
+
+- Explicit bounded primitive constructor arguments across CLI, MCP, reference review and named cases; reduces manual fixtures for simple parameterized widgets.
+- Actual synthetic loading, empty, error and populated case fixture with per-case render timing and independent screenshots.
+- No automatic complex provider/mock generation, no cache speedup claim. CI pending.
+
 ## 0.1.0-alpha.7 — development
 
 - Skill-first, agent-independent Flutter UI verification completion gate.

@@ -206,3 +206,17 @@ test('review retains actual image on reference mismatch; cases reject path/field
  const batch=await renderCases({root,trusted:true,outDir:path.join(root,'results'),cases:[{name:'good',file:'lib/home.dart',widget:'HomePage'},{name:'bad',file:'lib/home.dart',widget:'Bad'}]},{renderer});
  assert.equal(batch.ok,false);assert.ok(batch.results[0].ok);assert.match(batch.results[1].error,/fixture failed/);assert.ok(batch.elapsedMs>=0);
 });
+
+test('bounded constructor values cannot inject Dart expressions',async()=>{
+ const {constructorExpression}=await import('../skills/flutter-lens/scripts/constructor-args.mjs');
+ const malicious="'); throw Error(); // $x";
+ const expr=constructorExpression({positional:[42,true,null],named:{title:malicious}});
+ assert.match(expr,/^42, true, null, title: String.fromCharCodes\(\[/);
+ assert.ok(!expr.includes(malicious));
+ assert.throws(()=>constructorExpression({named:{"x); evil(":1}}),/Invalid named/);
+ assert.throws(()=>constructorExpression({named:{model:{secret:'x'}}}),/Complex objects/);
+ assert.throws(()=>constructorExpression({positional:Array(13).fill(1)}),/At most/);
+ assert.throws(()=>constructorExpression({named:{title:'x'.repeat(501)}}),/500/);
+ assert.throws(()=>constructorExpression({positional:null}),/Expected positional/);
+ assert.throws(()=>constructorExpression({code:'evil()'}),/constructorArgs/);
+});

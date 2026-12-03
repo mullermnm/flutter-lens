@@ -68,3 +68,16 @@ test('real Flutter interaction scenario captures changed widget state',{timeout:
  assert.ok(reviewed.comparison.changedPixels>0);assert.ok(reviewed.diff);
  if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-before.png'),before.image);await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-after.png'),after.image);}
 });
+
+test('real Flutter required-argument widget renders four synthetic states',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-states-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const {renderCases}=await import('../skills/flutter-lens/scripts/review.mjs');
+ const states=['loading','empty','error','populated'];
+ const result=await renderCases({root,trusted:true,cases:states.map(name=>({name,file:'lib/states.dart',widget:'StatePage',pixelRatio:1,constructorArgs:{named:{status:name,title:'Synthetic savings'}}})),outDir:path.join(root,'cases')});
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(new Set(result.results.map(r=>r.imageSha256)).size,4);
+ assert.ok(result.results.every(r=>r.elapsedMs>=0&&r.provenance.constructorArgsProvided===true));
+ if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});for(const r of result.results)await cp(r.path,path.join(dir,'state-'+r.name+'.png'));await writeFile(path.join(dir,'state-timings.json'),JSON.stringify(result.results.map(({name,elapsedMs,imageSha256})=>({name,elapsedMs,imageSha256})),null,2));}
+});
