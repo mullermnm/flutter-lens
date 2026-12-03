@@ -1,6 +1,10 @@
 # Publishing Flutter Lens
 
-## Current release — Alpha 7
+## Current release — Alpha 8
+
+[GitHub Alpha 8 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.8) is public and immutable. All twelve checks passed in [main verification 47191059612](https://github.com/mullermnm/flutter-lens/actions/runs/47191059612). Source commit: `fe82c7f7974ab144e37aec0ce11ed61838561a2d`. Tarball SHA-256: `58ac8f35e653645b9d11c2102e2a37f4386d7ae765b25016f79d0c651fa3c186`. The GitHub package includes parameterized widget previews, explicit application-state cases and single-session animation sampling. npm and MCP publication remain pending trusted-publisher authorization; no new npm publish was attempted for Alpha 8.
+
+## Previous release — Alpha 7
 
 [GitHub Alpha 7 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.7) is public and immutable. All twelve jobs passed in [main verification 47175216073](https://github.com/mullermnm/flutter-lens/actions/runs/47175216073). Source commit: `a3c8cadf2d6fe5466d0b562bb30dec0325f6b831`. Tarball SHA-256: `1b95ff9ca19c6364cd87718f8249cb606d4a6914c4d69af6a95419d793571ff7`.
 
