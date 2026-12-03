@@ -1,10 +1,9 @@
 import {readFile,stat} from 'node:fs/promises';
-import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {resolveInside} from './core.mjs';
 const MAX_BYTES=8*1024*1024;
 export async function fingerprintFiles(root,files){
- const output={};
+ const output=Object.create(null);
  for(const file of [...new Set(files)].sort()){
   try{
    const target=await resolveInside(root,file),info=await stat(target);

@@ -1,4 +1,4 @@
-import {mkdir,writeFile,readFile,rm,realpath,lstat,stat} from 'node:fs/promises';
+import {mkdir,writeFile,readFile,rm,realpath,lstat} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 

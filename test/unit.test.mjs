@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,mkdir,rm,readdir,readFile} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
-import {spawnSync} from 'node:child_process';
+import {spawnSync,execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {normalizeViewport,checkPng,discover,resolveInside} from '../src/core.mjs';
 import {render,harness} from '../src/flutter.mjs';
 import {adapterFor} from '../src/index.mjs';
@@ -227,7 +228,7 @@ test('animation sample times enforce count, monotonicity and duration bounds',as
  for(const x of [[],[0],[0,0],[100,0],[0,5001],[0,1.5],Array.from({length:9},(_,i)=>i),['0',100]])assert.throws(()=>validateFrameTimes(x),/Frame times/);
 });
 
-test('cross-process lock serializes separate operations and cleans on failure',async t=>{
+test('project lock serializes concurrent operations and cleans on failure',async t=>{
  const {withProjectLock}=await import('../skills/flutter-lens/scripts/project-lock.mjs');
  const root=await setup(t);let active=0,max=0;
  const action=async()=>{active++;max=Math.max(active,max);await new Promise(r=>setTimeout(r,40));active--;};
@@ -252,4 +253,21 @@ test('selected input fingerprints detect edits and never read paths outside proj
 test('render recovery gives specific, conservative advice',async()=>{
  const {classifyRenderFailure}=await import('../skills/flutter-lens/scripts/recovery.mjs');
  for(const [s,c] of [['ProviderNotFoundException','missing-provider'],['MissingPluginException','missing-plugin'],['Required named parameter','constructor'],['A RenderFlex overflowed','layout-overflow'],['NetworkImageLoadException','network-image'],['unknown','render-failed']])assert.equal(classifyRenderFailure(Error(s)).code,c);
+});
+
+test('independent Node processes cannot overlap project render lock', {timeout:20000}, async t=>{
+ const root=await setup(t);
+ const moduleUrl=new URL('../skills/flutter-lens/scripts/project-lock.mjs',import.meta.url).href;
+ const childCode="import {withProjectLock} from "+JSON.stringify(moduleUrl)+"; import {writeFile,unlink} from 'node:fs/promises'; import path from 'node:path'; const root=process.argv[1]; await withProjectLock(root,async()=>{const marker=path.join(root,'critical-section');await writeFile(marker,String(process.pid),{flag:'wx'});try{await new Promise(r=>setTimeout(r,250));}finally{await unlink(marker);}}, {waitMs:5000});";
+ await Promise.all(Array.from({length:3},()=>promisify(execFile)(process.execPath,['--input-type=module','-e',childCode,root],{timeout:10000})));
+ assert.ok(!(await readdir(root)).includes('.flutter-lens-render.lock'));
+ assert.ok(!(await readdir(root)).includes('critical-section'));
+});
+test('fingerprint output safely handles unusual literal file names',async t=>{
+ const {fingerprintFiles}=await import('../skills/flutter-lens/scripts/provenance.mjs');
+ const root=await setup(t);
+ await writeFile(path.join(root,'__proto__'),'ordinary file');
+ const result=await fingerprintFiles(root,['__proto__']);
+ assert.ok(Object.hasOwn(result,'__proto__'));
+ assert.equal(result.__proto__.status,'hashed');
 });
