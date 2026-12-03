@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {render} from '../src/index.mjs';import {run} from '../src/core.mjs';
-import {mkdtemp,cp,rm,mkdir,writeFile} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';
+import {render} from '../src/index.mjs';import {run,projectRoot,flutterPackageConfig} from '../src/core.mjs';
+import {mkdtemp,cp,rm,mkdir,writeFile,readFile,realpath} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 test('REAL Flutter: dashboard and fixture produce PNGs; no simulator', {timeout:360000},async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'lens-real-'));t.after(()=>rm(root,{recursive:true,force:true}));
@@ -12,6 +12,27 @@ test('REAL Flutter: dashboard and fixture produce PNGs; no simulator', {timeout:
  assert.deepEqual(second.dimensions,{width:360,height:800});assert.ok(second.image.length>2000);
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'dashboard.png'),first.image);await writeFile(path.join(dir,'fixture.png'),second.image);}
 });
+
+test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},async t=>{
+ const workspace=await mkdtemp(path.join(os.tmpdir(),'lens-pub-workspace-'));
+ t.after(()=>rm(workspace,{recursive:true,force:true}));
+ const app=path.join(workspace,'app');
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),app,{recursive:true});
+ const pubspecPath=path.join(app,'pubspec.yaml');
+ await writeFile(pubspecPath,(await readFile(pubspecPath,'utf8')).replace(/^  sdk:.*$/m,'  sdk: ^3.6.0')+'\nresolution: workspace\n');
+ await writeFile(path.join(workspace,'pubspec.yaml'),'name: lens_workspace\npublish_to: none\nenvironment:\n  sdk: ^3.6.0\nworkspace:\n  - app\n');
+ await run('flutter',['pub','get'],{cwd:app});
+
+ const root=await projectRoot(app);
+ const shared=await realpath(path.join(workspace,'.dart_tool','package_config.json'));
+ const config=await flutterPackageConfig(root);
+ assert.equal(config.file,shared);
+ assert.ok(config.packages.some(pkg=>pkg.name==='flutter_test'));
+ const result=await render({root,trusted:true,file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1});
+ assert.deepEqual(result.dimensions,{width:390,height:844});
+ assert.ok(result.image.length>2000);
+});
+
 test('installed skill and real MCP PNG response',{timeout:360000},async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'lens-install-real-'));t.after(()=>rm(root,{recursive:true,force:true}));
  await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
