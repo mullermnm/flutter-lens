@@ -88,6 +88,8 @@ Actual autonomous skill selection and visual reasoning in live agent sessions ar
 
 ## Documentation
 
+- [Agent-readable documentation index](llms.txt) — concise entry point for tools and agents
+
 - [Flutter screenshots for AI coding agents](docs/FAQ.md) — use cases and comparison with Widget Previewer
 - [Real project feedback](https://github.com/mullermnm/flutter-lens/issues/new?template=agent-feedback.yml) — tell us where the workflow succeeds or fails
 
