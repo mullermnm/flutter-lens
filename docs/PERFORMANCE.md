@@ -11,3 +11,7 @@ Alpha 9 adds three consecutive renders of the same populated StatePage after dep
 ## Cache policy
 
 There is no screenshot cache yet. Selected inputs do not cover all transitive Dart imports, assets, SDK behavior, generated code or external state. A stale image is worse than a slow render. Any future opt-in cache must invalidate on all supported inputs and disable itself for unresolved or nondeterministic dependencies. The project lock serializes Lens renders only; it cannot coordinate external IDE builds or other unrelated tools. A crashed lock requires explicit owner verification before removal.
+
+## Alpha 9 verified result
+
+[Candidate verification 47197705097](https://github.com/mullermnm/flutter-lens/actions/runs/47197705097) passed all 12 jobs. Linux artifact 15769069558 contains three equal PNG SHA-256 hashes with elapsed times 9044, 2544 and 2596 ms, on Flutter 3.50.1 / Node 22.23.5 / Linux x64. These are same-host, same-input measurements only. No screenshot cache is implemented.
