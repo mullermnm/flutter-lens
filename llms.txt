@@ -1,0 +1,28 @@
+# Flutter Lens
+
+> Open-source local visual feedback for Flutter coding agents. Render actual Flutter widgets to PNG, inspect layout findings, simulate bounded widget interactions and compare screenshots without launching a mobile device.
+
+Use the released skill when an agent needs to preview, debug, or verify Flutter UI. This is not a general native mobile renderer or a substitute for device tests.
+
+- Verified release: Alpha 7 GitHub prerelease; all twelve CI jobs passed. npm and official MCP Registry: Alpha 6 published; Alpha 7 publication blocked by npm authorization.
+- Requires Flutter SDK on PATH, a compatible Node version, an authorized trusted project, and image-capable agent for visual review. No cloud service is needed for local Flutter rendering.
+- Never execute untrusted project code, bypass host permissions, or claim image inspection if none occurred.
+
+## Getting started
+- [README](https://raw.githubusercontent.com/mullermnm/flutter-lens/main/README.md): pinned installation, capabilities, compatibility.
+- [Skill instructions (Alpha 7)](https://raw.githubusercontent.com/mullermnm/flutter-lens/v0.1.0-alpha.7/skills/flutter-lens/SKILL.md): agent workflow, exact commands and limitations.
+- [Usage](https://raw.githubusercontent.com/mullermnm/flutter-lens/main/docs/USAGE.md): CLI, fixtures, reference review and MCP.
+- [FAQ](https://raw.githubusercontent.com/mullermnm/flutter-lens/main/docs/FAQ.md): headless rendering, existing preview tools, providers, agent support.
+- [Agent compatibility](https://raw.githubusercontent.com/mullermnm/flutter-lens/v0.1.0-alpha.7/skills/flutter-lens/references/agent-compatibility.md): installation paths and fallback.
+
+## Evidence and security
+- [Actual render demo](https://github.com/mullermnm/flutter-lens/blob/main/docs/DEMO.md): reproducible correction of one truncated label.
+- [Verification](https://raw.githubusercontent.com/mullermnm/flutter-lens/main/docs/VERIFICATION-EVIDENCE.md): CI and release evidence.
+- [Security](https://raw.githubusercontent.com/mullermnm/flutter-lens/main/SECURITY.md): execution boundary.
+- [Releases](https://github.com/mullermnm/flutter-lens/releases): immutable versioned artifacts.
+
+## Optional
+- [User research](https://raw.githubusercontent.com/mullermnm/flutter-lens/main/docs/USER-RESEARCH.md)
+- [Feedback](https://github.com/mullermnm/flutter-lens/issues/new/choose)
+
+This file is a convenient documentation index. It does not imply guaranteed AI search indexing or recommendation.
