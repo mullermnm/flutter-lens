@@ -1,0 +1,31 @@
+name: Issue research snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 8 * * 1'
+  push:
+    branches: [main]
+    paths: ['scripts/research/**','docs/research/issue-signals.json','.github/workflows/issue-research.yml']
+permissions:
+  contents: read
+  issues: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scripts/research/snapshot.py
+      - run: python scripts/research/snapshot.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: issue-research-snapshot
+          path: research-output/snapshot.json
+          if-no-files-found: error

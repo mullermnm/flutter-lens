@@ -1,0 +1,29 @@
+name: Feature request
+description: Share a concrete visual development problem and current workaround.
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and current workaround
+      description: Describe a real task and why your current workflow is insufficient.
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does this happen?
+      options:
+        - Every UI task
+        - Several times a week
+        - Occasionally
+        - One-off
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: What would a useful solution do?
+      description: Include framework, agent, OS and a small nonprivate example if available.
+    validations:
+      required: true

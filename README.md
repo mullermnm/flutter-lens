@@ -88,6 +88,9 @@ Actual autonomous skill selection and visual reasoning in live agent sessions ar
 
 ## Documentation
 
+- [Flutter screenshots for AI coding agents](docs/FAQ.md) — use cases and comparison with Widget Previewer
+- [Real project feedback](https://github.com/mullermnm/flutter-lens/issues/new?template=agent-feedback.yml) — tell us where the workflow succeeds or fails
+
 - [Reproducible demo](docs/DEMO.md) — real screenshot walkthrough and regeneration
 - [Usage guide](docs/USAGE.md) — CLI, fixtures, matrix, comparison and troubleshooting
 - [Agent skill](skills/flutter-lens/SKILL.md) — agent-facing workflow and safe execution
