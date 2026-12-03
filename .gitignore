@@ -8,3 +8,5 @@ examples/basic/pubspec.lock
 
 .gradle/
 local.properties
+
+.flutter-lens-render.lock/

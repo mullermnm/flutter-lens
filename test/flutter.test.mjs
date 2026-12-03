@@ -33,7 +33,8 @@ test('real responsive preview matrix writes distinct PNGs and manifest',{timeout
  await run('flutter',['pub','get'],{cwd:root});
  const {renderMatrix}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
  const result=await renderMatrix({root,trusted:true,file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,variants:'phone:light,compact:dark',outDir:path.join(root,'matrix')});
- assert.equal(result.ok,true,JSON.stringify(result));assert.deepEqual(result.results.map(x=>x.dimensions),[{width:390,height:844},{width:360,height:800}]);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.ok(result.results.every(r=>r.provenance.inputFiles['pubspec.yaml'].status==='hashed'&&!r.provenance.inputChangedDuringRender));assert.deepEqual(result.results.map(x=>x.dimensions),[{width:390,height:844},{width:360,height:800}]);
  if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});for(const shot of result.results)await cp(shot.path,path.join(process.env.LENS_ARTIFACT_DIR,'matrix-'+shot.device+'-'+shot.theme+'.png'));}
 });
 
@@ -90,4 +91,21 @@ test('real Flutter animation frames from a single widget-test session',{timeout:
  const result=await captureAnimation({root,trusted:true,file:'lib/animation.dart',widget:'AnimationPage',pixelRatio:1,settleMs:0,frameTimesMs:[0,200,800],outDir:path.join(root,'frames')});
  assert.deepEqual(result.frames.map(x=>x.timeMs),[0,200,800]);assert.equal(new Set(result.frames.map(x=>x.imageSha256)).size,3);
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});for(const r of result.frames)await cp(r.path,path.join(dir,'animation-'+r.timeMs+'.png'));await writeFile(path.join(dir,'animation-timings.json'),JSON.stringify({elapsedMs:result.elapsedMs,frames:result.frames.map(({timeMs,imageSha256})=>({timeMs,imageSha256}))},null,2));}
+});
+
+test('repeat-render benchmark verifies same-input screenshot determinism',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-repeat-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const input={root,trusted:true,file:'lib/states.dart',widget:'StatePage',pixelRatio:1,constructorArgs:{named:{status:'populated',title:'Synthetic savings'}}};
+ const samples=[];
+ for(let i=0;i<3;i++){
+  const r=await render(input);
+  assert.equal(r.provenance.inputChangedDuringRender,false);
+  samples.push({iteration:i+1,elapsedMs:r.elapsedMs,imageSha256:r.imageSha256,inputFiles:r.provenance.inputFiles});
+ }
+ assert.equal(new Set(samples.map(s=>s.imageSha256)).size,1);
+ const sdk=await run('flutter',['--version'],{cwd:root,timeout:30000});
+ const report={schemaVersion:1,host:process.platform,architecture:process.arch,node:process.version,flutter:sdk.out.trim(),fixture:'StatePage populated',phase:'after pub get; first then repeated identical renders',samples};
+ if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'repeat-render-benchmark.json'),JSON.stringify(report,null,2));}
 });
