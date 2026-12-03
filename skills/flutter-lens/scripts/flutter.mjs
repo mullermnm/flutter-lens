@@ -22,7 +22,30 @@ export async function sdkMaterialFonts(root){
     return found;
   }catch{return {};}
 }
-export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput}){
+
+export function validateSteps(steps){
+  if(steps===undefined)return [];
+  if(!Array.isArray(steps)||steps.length<1||steps.length>12)throw new Error('Scenario requires 1–12 steps.');
+  return steps.map((s,i)=>{
+    const fail=msg=>{throw new Error('Scenario step '+(i+1)+': '+msg);};
+    if(!s||typeof s!=='object'||Array.isArray(s))fail('expected an object.');
+    const action=s.action;
+    if(!['tap','enterText','drag','expectPresent','pump'].includes(action))fail('unsupported action.');
+    const allowed=action==='pump'?['action','ms']:['action','key','text',...(action==='enterText'?['value']:action==='drag'?['dx','dy']:[])];
+    if(Object.keys(s).some(k=>!allowed.includes(k)))fail('unknown field.');
+    if(action==='pump'){
+      if(!Number.isInteger(s.ms)||s.ms<0||s.ms>2000)fail('ms must be an integer from 0 to 2000.');
+    }else{
+      const keys=['key','text'].filter(k=>Object.hasOwn(s,k));
+      if(keys.length!==1||typeof s[keys[0]]!=='string'||!s[keys[0]].trim()||s[keys[0]].length>200)fail('provide exactly one key or text selector, 1–200 characters.');
+      if(action==='enterText'&&(typeof s.value!=='string'||s.value.length>500))fail('value must be a string of at most 500 characters.');
+      if(action==='drag'&&(!Number.isFinite(s.dx)||!Number.isFinite(s.dy)||Math.abs(s.dx)>2000||Math.abs(s.dy)>2000))fail('dx/dy must be finite logical pixels between -2000 and 2000.');
+    }
+    return {...s};
+  });
+}
+
+export function harness({importUri,widget,fixture=false,viewport:v,dark=false,settleMs=300,fontFile,sdkFonts={},output='OUTPUT_PLACEHOLDER',diagnosticsOutput,steps=[]}){
   const expression=fixture?'preview.buildPreview()':'preview.'+widget+'()';
   const target=fixture?'target':'MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(brightness: Brightness.'+(dark?'dark':'light')+(fontFile?", fontFamily: 'LensPreview'":"")+'), home: target)';
   return [
@@ -45,6 +68,15 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
     "}); final key = GlobalKey(); final target = "+expression+";",
     "await tester.pumpWidget(RepaintBoundary(key: key, child: "+target+"));",
     "await tester.pump(); await tester.pump(const Duration(milliseconds: "+settleMs+"));",
+    ...steps.map((step,i)=>{
+      const prefix='Scenario step '+(i+1)+' ('+step.action+')';
+      if(step.action==='pump')return 'await tester.pump(Duration(milliseconds: '+step.ms+'));';
+      const finder=step.key!==undefined?'find.byKey(ValueKey('+dartString(step.key)+'))':'find.text('+dartString(step.text)+')';
+      const target='lensFinder'+i;
+      const selector=step.action==='expectPresent'||step.action==='enterText'?finder:finder+'.hitTestable()';
+      const op=step.action==='tap'?'await tester.tap('+target+');':step.action==='enterText'?'await tester.enterText('+target+', '+dartString(step.value)+');':step.action==='drag'?'await tester.drag('+target+', Offset('+step.dx+', '+step.dy+'));':'';
+      return 'final '+target+' = '+selector+'; if ('+target+'.evaluate().length != 1) throw StateError('+dartString(prefix+': expected exactly one matching widget.')+'); '+op+' await tester.pump(); await tester.pump(const Duration(milliseconds: 200));';
+    }),
     "final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;",
     diagnosticsOutput?[
       "final items = <Map<String, Object?>>[]; final seenSemantics = <int>{}; int scanned = 0;",
@@ -85,6 +117,15 @@ export async function render(input,{runner=run}={}){
   if(input.diagnostics!==undefined&&typeof input.diagnostics!=='boolean')throw new Error('diagnostics must be boolean.');
   if(!Number.isInteger(settleMs)||settleMs<0||settleMs>10000)throw new Error('Invalid settleMs.');
   if(input.theme!==undefined&&!['light','dark'].includes(input.theme))throw new Error('Invalid theme.');
+  if(input.scenario!==undefined&&input.steps!==undefined)throw new Error('Choose scenario file or inline steps, not both.');
+  let steps=input.steps;
+  if(input.scenario!==undefined){
+    const scenarioFile=await resolveInside(root,input.scenario);
+    const info=await stat(scenarioFile);
+    if(!info.isFile()||info.size>32000||!scenarioFile.endsWith('.json'))throw new Error('Expected a project-relative scenario JSON file of at most 32 KB.');
+    steps=JSON.parse(await readFile(scenarioFile,'utf8'));
+  }
+  steps=validateSteps(steps);
   const fontFile=input.fontFile?await resolveInside(root,input.fontFile):undefined;
   const sdkFonts=await sdkMaterialFonts(root);
   const testRoot=path.join(root,'test');let madeTestRoot=false;
@@ -95,13 +136,13 @@ export async function render(input,{runner=run}={}){
     const testFile=path.join(tmp,'capture_test.dart'),png=path.join(tmp,'capture.png'),diagnosticsOutput=input.diagnostics?path.join(tmp,'diagnostics.json'):undefined;
     const pub=await readFile(path.join(root,'pubspec.yaml'),'utf8'),pkg=pub.match(/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m)[1];
     const importUri=within(path.join(root,'lib'),file)?'package:'+pkg+'/'+path.relative(path.join(root,'lib'),file).split(path.sep).join('/'):path.relative(tmp,file).split(path.sep).join('/');
-    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput}),{flag:'wx'});
+    await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput,steps}),{flag:'wx'});
     await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000});
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB. Choose a smaller viewport.');
     const image=await readFile(png),dimensions=checkPng(image);
     if(dimensions.width!==Math.ceil(viewport.width*viewport.pixelRatio)||dimensions.height!==Math.ceil(viewport.height*viewport.pixelRatio))throw new Error('Unexpected capture dimensions.');
     const diagnostics=diagnosticsOutput?JSON.parse(await readFile(diagnosticsOutput,'utf8')):undefined;
     const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
-    return {image,...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
+    return {image,...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:['Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
 }

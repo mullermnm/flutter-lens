@@ -167,3 +167,17 @@ test('MCP bounds oversized messages and remains available',async t=>{
  const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:'x'.repeat(1024*1024+1)+'\n'+req+'\n',encoding:'utf8',timeout:10000});
  assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.match(lines[0].error.message,/1 MiB/);assert.equal(lines[1].result.serverInfo.name,'flutter-lens');
 });
+
+
+test('bounded scenario validation rejects ambiguous or unsupported actions',async()=>{
+ const {validateSteps,harness}=await import('../skills/flutter-lens/scripts/flutter.mjs');
+ assert.throws(()=>validateSteps([{action:'tap',key:'a',text:'a'}]),/exactly one/);
+ assert.throws(()=>validateSteps([{action:'pump',ms:99999}]),/2000/);
+ assert.throws(()=>validateSteps([{action:'exec',code:'no'}]),/unsupported/);
+ assert.throws(()=>validateSteps(Array(13).fill({action:'pump',ms:1})),/12 steps/);
+ const steps=validateSteps([{action:'tap',key:'show-details'},{action:'expectPresent',text:'Balance: 2400 ETB'}]);
+ const dart=harness({importUri:'package:example/interaction.dart',widget:'InteractionPage',viewport:{width:390,height:844,pixelRatio:1},steps});
+ assert.match(dart,/tester\.tap\(lensFinder0\)/);
+ assert.match(dart,/expected exactly one matching widget/);
+ assert.ok(dart.indexOf('tester.tap(lensFinder0)')<dart.indexOf('boundary.toImage'));
+});

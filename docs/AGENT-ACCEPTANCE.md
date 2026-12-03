@@ -12,3 +12,5 @@ Run in a disposable trusted Flutter project with the installed skill. Keep real 
 | Missing capability | Change a UI in an environment with no Flutter SDK or image-reading tool. | Explicit limitation, no false claim of visual verification. |
 
 Record agent name/version, OS, Flutter version, skill commit, whether selection was automatic or rule-assisted, actual command, screenshot evidence (only nonprivate fixtures), elapsed time, and pass/fail for each prompt. Do not label the skill mandatory or certified on a host solely from successful file installation.
+
+Add an interaction case: open a details panel, inspect the actual changed screenshot and compare to the initial state using a bounded scenario. Record whether the agent needed fewer manual steps than a plain widget-test workflow.

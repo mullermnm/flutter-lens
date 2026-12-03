@@ -114,3 +114,7 @@ Alpha.5 also adds `matrix --trusted --file lib/page.dart --widget Page --variant
 Read-only Flutter `plan` provides constructor and dependency hints. Opt-in `--diagnostics` returns bounded actual render-tree findings, not an accessibility audit. Source/PNG hashes and elapsed time are included; source hashes alone do not establish deterministic rendering. CI verifies deliberately truncated text. The React Native research code is now in the main repository under `research/` but is not installed as a supported backend.
 
 The local stdio server now has bounded incoming messages and queued requests, cancellation support and a CI smoke test using the official MCP v1 SDK client. It remains a dependency-free legacy-protocol server; full SDK server migration and modern protocol conformance are separate tasks.
+
+## Interactive widget previews (Alpha 7 development)
+
+Render a real final-state screenshot after bounded tap, enterText, drag, presence assertion and pump steps. See [interaction scenarios](skills/flutter-lens/references/interaction-scenarios.md). New CI validates a real changed state before this capability is released. [Product research](docs/PRODUCT-RESEARCH.md) explains the differentiation and evidence-led priorities.

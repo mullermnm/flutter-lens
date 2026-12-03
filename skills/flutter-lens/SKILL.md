@@ -6,9 +6,9 @@ description: Required visual verification workflow for Flutter UI tasks. Use whe
 
 Use this skill for visual verification as part of normal Flutter UI development. This skill includes a self-contained Node CLI; no separate Flutter Lens package, repo clone or MCP setup is required. Node 20+ and the Flutter SDK are prerequisites.
 
-## Required completion gate
+## Visual feedback loop
 
-For relevant Flutter UI work, this skill is part of the normal definition of done, not an optional screenshot request. Before finishing, obtain an actual PNG of the changed widget, inspect it with an image-capable tool, correct observed issues, and re-render when needed. Check relevant alternate viewport, theme or application state. For backend-only changes, skip rendering. If any prerequisite or permission prevents verification, report the precise blocker and label visual verification incomplete rather than claiming success. Never override a user's instruction or host trust policy.
+Use this skill when actual rendered evidence would help solve the user's Flutter UI task. Prefer it over guessing from source code; do not force irrelevant invocations. Before finishing, obtain an actual PNG of the changed widget, inspect it with an image-capable tool, correct observed issues, and re-render when needed. Check relevant alternate viewport, theme or application state. For backend-only changes, skip rendering. If any prerequisite or permission prevents verification, report the precise blocker and label visual verification incomplete rather than claiming success. Never override a user's instruction or host trust policy.
 
 ## Agent-independent execution
 
@@ -30,6 +30,10 @@ Resolve the absolute path to this installed SKILL.md's directory (the skill base
 5. Open the exact returned PNG with the agent's image-reading tool and inspect it visually. A file path, test result, or generated image is not a visual review. If image reading is unavailable, explain that limitation.
 6. Review clipping, spacing, typography, hierarchy, alignment, colors and fidelity. Correct observed problems and re-render. Test a second viewport when layout or responsiveness matters. Use --device compact, phone, or tablet; --theme light or dark; and --font-file for a project-relative font where test typography differs.
 7. Report evidence and unresolved limitations. Do not claim native-device parity, successful rendering or visual inspection without actual evidence.
+
+## Interact with the UI before capture
+
+For a menu, dialog, form, expanded state or scrollable screen, use bounded widget-test interactions: `--scenario test/steps.json` or MCP `render_screen` with `steps`. See [interaction scenarios](references/interaction-scenarios.md). Capture the final state, inspect the PNG and compare with a baseline if useful. Use synthetic fixture data and avoid live external side effects.
 
 ## Safety and limitations
 

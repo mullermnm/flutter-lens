@@ -47,3 +47,16 @@ test('actual Flutter render tree detects deliberately truncated text',{timeout:3
  assert.equal(result.diagnostics.coordinateSpace,'logical-pixels');
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'diagnostic-example.png'),result.image);await writeFile(path.join(dir,'diagnostic-example.json'),JSON.stringify(result.diagnostics,null,2));}
 });
+
+
+test('real Flutter interaction scenario captures changed widget state',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-interaction-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const input={root,trusted:true,file:'lib/interaction.dart',widget:'InteractionPage',pixelRatio:1};
+ const before=await render(input);
+ const after=await render({...input,steps:[{action:'tap',key:'show-details'},{action:'expectPresent',text:'Balance: 2400 ETB'}]});
+ assert.equal(after.scenario.completed,2);
+ assert.notEqual(before.imageSha256,after.imageSha256);
+ if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-before.png'),before.image);await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-after.png'),after.image);}
+});
