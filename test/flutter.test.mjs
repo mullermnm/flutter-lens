@@ -33,7 +33,8 @@ test('real responsive preview matrix writes distinct PNGs and manifest',{timeout
  await run('flutter',['pub','get'],{cwd:root});
  const {renderMatrix}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
  const result=await renderMatrix({root,trusted:true,file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,variants:'phone:light,compact:dark',outDir:path.join(root,'matrix')});
- assert.equal(result.ok,true,JSON.stringify(result));assert.deepEqual(result.results.map(x=>x.dimensions),[{width:390,height:844},{width:360,height:800}]);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.ok(result.results.every(r=>r.provenance.inputFiles['pubspec.yaml'].status==='hashed'&&!r.provenance.inputChangedDuringRender));assert.deepEqual(result.results.map(x=>x.dimensions),[{width:390,height:844},{width:360,height:800}]);
  if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});for(const shot of result.results)await cp(shot.path,path.join(process.env.LENS_ARTIFACT_DIR,'matrix-'+shot.device+'-'+shot.theme+'.png'));}
 });
 

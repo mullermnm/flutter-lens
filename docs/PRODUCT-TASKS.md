@@ -16,3 +16,5 @@ Scope: useful visual feedback that agents choose voluntarily. Do not claim compl
 | A8.5 Full native renderers | Fabric/Yoga React Native, broader native parity | Open (#2/#3) |
 
 Release only a verified immutable version. Skill installation is not proof of live agent behavior. No account credentials in source or logs.
+
+Alpha 9 development: cross-process Flutter lock, selected-input fingerprints and recovery categories implemented; CI pending. Cache invalidation, full dependency fingerprint and representative performance benchmark remain open.

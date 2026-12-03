@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.9 — development
+
+- Project-local cross-process Flutter rendering lock; cancellation-aware waiting and explicit crash recovery.
+- Selected-input SHA-256 fingerprints, before/after change detection, OS/architecture provenance. Not a complete transitive cache key.
+- Conservative actionable render-error classification for dependencies, providers, plugins, fonts, layout and network images. Tests pending.
+
 ## 0.1.0-alpha.8 — development
 
 - Explicit bounded primitive constructor arguments across CLI, MCP, reference review and named cases; reduces manual fixtures for simple parameterized widgets.
