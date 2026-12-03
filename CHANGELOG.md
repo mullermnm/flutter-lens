@@ -1,10 +1,16 @@
 # Changelog
 
-## 0.1.0-alpha.9 — development
+## 0.1.0-alpha.10
+
+- `doctor` checks for resolved Flutter and Flutter test packages and explains how to fix missing dependencies.
+- Dart Pub workspace members can use the shared package configuration for preflight and SDK font discovery. CI renders a real Flutter widget from a workspace member.
+- `flutter-lens --version` reports the version of either the installed package or the standalone skill. Release packaging checks that the CLI, MCP server and package agree.
+
+## 0.1.0-alpha.9 — GitHub prerelease
 
 - Project-local cross-process Flutter rendering lock; cancellation-aware waiting and explicit crash recovery.
 - Selected-input SHA-256 fingerprints, before/after change detection, OS/architecture provenance. Not a complete transitive cache key.
-- Conservative actionable render-error classification for dependencies, providers, plugins, fonts, layout and network images. Tests pending.
+- Actionable render-error classification for dependencies, providers, plugins, fonts, layout and network images.
 
 ## 0.1.0-alpha.8 — development
 

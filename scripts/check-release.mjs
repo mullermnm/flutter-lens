@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFile,access} from 'node:fs/promises';
+import {rendererVersion} from '../skills/flutter-lens/scripts/core.mjs';
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const server=JSON.parse(await readFile(new URL('../server.json',import.meta.url),'utf8'));
 assert.equal(pkg.mcpName,server.name);
 assert.ok(server.description.length<=100);
 assert.equal(pkg.version,server.version);
+assert.equal(pkg.version,rendererVersion);
 assert.equal(server.packages[0].identifier,pkg.name);
 assert.equal(server.packages[0].version,pkg.version);
 assert.equal(server.packages[0].transport.type,'stdio');
