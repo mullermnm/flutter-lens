@@ -24,7 +24,7 @@
   "scripts": {
     "test": "node --test test/unit.test.mjs",
     "test:flutter": "node --test test/flutter.test.mjs",
-    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs && node --check skills/flutter-lens/scripts/swiftui.mjs && node --check scripts/check-release.mjs && node --check skills/flutter-lens/scripts/compose.mjs && node --check skills/flutter-lens/scripts/png.mjs && node --check skills/flutter-lens/scripts/artifacts.mjs && node --check skills/flutter-lens/scripts/flutter-plan.mjs",
+    "lint": "node --check skills/flutter-lens/scripts/lens.mjs && node --check skills/flutter-lens/scripts/mcp.mjs && node --check skills/flutter-lens/scripts/flutter.mjs && node --check skills/flutter-lens/scripts/core.mjs && node --check skills/flutter-lens/scripts/index.mjs && node --check skills/flutter-lens/scripts/swiftui.mjs && node --check scripts/check-release.mjs && node --check skills/flutter-lens/scripts/compose.mjs && node --check skills/flutter-lens/scripts/png.mjs && node --check skills/flutter-lens/scripts/artifacts.mjs && node --check skills/flutter-lens/scripts/flutter-plan.mjs && node --check skills/flutter-lens/scripts/review.mjs",
     "test:swiftui": "node --test test/swiftui.test.mjs",
     "check:release": "node scripts/check-release.mjs",
     "prepack": "npm run lint && npm run check:release",

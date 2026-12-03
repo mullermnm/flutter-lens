@@ -7,6 +7,7 @@
 - Actual skill installation and rendering matrix for Codex, Claude Code, Cursor and Antigravity (CI verification pending).
 - Bounded runtime widget geometry snapshots, optional text labels, text scale, RTL and synthetic safe-area previews.
 - Bounded Flutter widget-test interactions and final-state PNG capture; real integration test pending.
+- Reference review and bounded reusable state/animation-time case manifests, with measured timings and partial failure reporting.
 - Alpha 6 remains the frozen public release; this version is not yet published.
 
 

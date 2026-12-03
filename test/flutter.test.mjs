@@ -62,5 +62,9 @@ test('real Flutter interaction scenario captures changed widget state',{timeout:
  const scaled=await render({...input,elements:true,includeText:true,textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]});
  assert.ok(scaled.elements.elements.some(n=>n.text==='Show details'));assert.notEqual(scaled.imageSha256,before.imageSha256);
  assert.notEqual(before.imageSha256,after.imageSha256);
+ await writeFile(path.join(root,'reference.png'),before.image);
+ const {review}=await import('../skills/flutter-lens/scripts/review.mjs');
+ const reviewed=await review({...input,reference:'reference.png',steps:[{action:'tap',key:'show-details'}]});
+ assert.ok(reviewed.comparison.changedPixels>0);assert.ok(reviewed.diff);
  if(process.env.LENS_ARTIFACT_DIR){await mkdir(process.env.LENS_ARTIFACT_DIR,{recursive:true});await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-before.png'),before.image);await writeFile(path.join(process.env.LENS_ARTIFACT_DIR,'interaction-after.png'),after.image);}
 });

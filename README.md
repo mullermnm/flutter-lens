@@ -120,3 +120,5 @@ The local stdio server now has bounded incoming messages and queued requests, ca
 Render a real final-state screenshot after bounded tap, enterText, drag, presence assertion and pump steps. See [interaction scenarios](skills/flutter-lens/references/interaction-scenarios.md). New CI validates a real changed state before this capability is released. [Product research](docs/PRODUCT-RESEARCH.md) explains the differentiation and evidence-led priorities.
 
 Alpha 7 development also adds bounded element snapshots (widget types, ValueKeys and logical geometry), opt-in Text labels, text scaling, RTL and synthetic safe-area inputs. No native-device or accessibility certification is implied. CI must verify the new implementation before release.
+
+Alpha 7 adds one-command reference review (current screenshot, pixel diff, diagnostics) and reusable named preview cases for explicit app states and independent animation-time samples. See [review recipes](skills/flutter-lens/references/review-recipes.md). These are development features pending verification.
