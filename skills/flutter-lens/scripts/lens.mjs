@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import {parseArgs} from 'node:util';
-import {writeFile,mkdtemp,readFile} from 'node:fs/promises';
+import {writeFile,mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {render,discover,frameworks} from './index.mjs';
-import {devices,projectRoot,run} from './core.mjs';
+import {devices,projectRoot,flutterPackageConfig,run} from './core.mjs';
 import {readPng,inspectPng,comparePng} from './png.mjs';
 import {renderMatrix} from './artifacts.mjs';
 import {review,renderCases} from './review.mjs';
@@ -33,9 +33,8 @@ try{
    const root=await projectRoot(v.root);
    checks.project={ok:true,root};
    try{
-    const config=JSON.parse(await readFile(path.join(root,'.dart_tool','package_config.json'),'utf8'));
-    if(!Array.isArray(config?.packages))throw new Error('Invalid package configuration.');
-    const packageNames=new Set(config.packages.map(pkg=>pkg?.name));
+    const {packages}=await flutterPackageConfig(root);
+    const packageNames=new Set(packages.map(pkg=>pkg?.name));
     if(!packageNames.has('flutter')){
      checks.dependencies={ok:false,fix:'Select a Flutter package and run flutter pub get in the trusted project.'};
     }else if(!packageNames.has('flutter_test')){

@@ -1,8 +1,10 @@
 import { readFile, realpath, stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {parsePng} from './png.mjs';
 export const devices = Object.freeze({phone:{width:390,height:844,pixelRatio:2},compact:{width:360,height:800,pixelRatio:2},tablet:{width:768,height:1024,pixelRatio:1}});
+const pubspecName=/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m;
 export function within(root,file){const r=path.relative(root,file);return r!=='..'&&!r.startsWith('..'+path.sep)&&!path.isAbsolute(r);}
 export async function resolveInside(root,input){
   if(typeof input!=='string'||!input||path.isAbsolute(input))throw new Error('Use a relative project path.');
@@ -13,8 +15,36 @@ export async function resolveInside(root,input){
 }
 export async function projectRoot(root){
   const dir=await realpath(root);const yaml=await readFile(await resolveInside(dir,'pubspec.yaml'),'utf8');
-  if(!/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m.test(yaml))throw new Error('Expected a Flutter project with a simple pubspec name.');
+  if(!pubspecName.test(yaml))throw new Error('Expected a Flutter project with a simple pubspec name.');
   return dir;
+}
+async function readPackageConfig(file){
+  const config=JSON.parse(await readFile(file,'utf8'));
+  if(!Array.isArray(config?.packages))throw new Error('Invalid package configuration.');
+  return {file,packages:config.packages};
+}
+export async function flutterPackageConfig(root){
+  const configName=path.join('.dart_tool','package_config.json');
+  try{return await readPackageConfig(path.join(root,configName));}
+  catch(error){if(error.code!=='ENOENT')throw error;}
+
+  const pubspec=await readFile(await resolveInside(root,'pubspec.yaml'),'utf8');
+  const name=pubspec.match(pubspecName)?.[1];
+  if(name&&/^resolution:[ \t]*(?:workspace|'workspace'|"workspace")[ \t]*(?:#.*)?\r?$/m.test(pubspec)){
+    for(let directory=root;directory!==path.dirname(directory);){
+      directory=path.dirname(directory);
+      try{
+        const workspacePubspec=await readFile(await resolveInside(directory,'pubspec.yaml'),'utf8');
+        if(!/^workspace:[ \t]*(?:\[|#|\r?$)/m.test(workspacePubspec))continue;
+        const config=await readPackageConfig(await resolveInside(directory,configName));
+        const member=config.packages.find(pkg=>pkg?.name===name);
+        if(typeof member?.rootUri!=='string')continue;
+        const memberPath=fileURLToPath(new URL(member.rootUri,pathToFileURL(config.file)));
+        if(await realpath(memberPath)===root)return config;
+      }catch(error){if(error.code!=='ENOENT')throw error;}
+    }
+  }
+  throw new Error('No package configuration found for this Flutter project.');
 }
 export function normalizeViewport(input={}){
   if(!Object.hasOwn(devices,input.device??'phone'))throw new Error('Unknown device.');
