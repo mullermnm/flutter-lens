@@ -1,6 +1,6 @@
 # Alpha launch kit
 
-Status: prepared, not posted. Release as a developer preview after owner publication. Never claim live agent compatibility, native-device parity, measured speedups or general React Native support.
+Status: public GitHub Alpha 6 released; community posts prepared, not posted. npm and MCP Registry publication remain pending. Never claim live agent compatibility, native-device parity, measured speedups or general React Native support.
 
 ## Primary launch: r/FlutterDev
 
@@ -14,9 +14,10 @@ I maintain Flutter Lens, a free MIT-licensed tool for the missing visual-feedbac
 Install: `npx skills add mullermnm/flutter-lens --skill flutter-lens -g -y`
 
 Source: https://github.com/mullermnm/flutter-lens
-Actual rendering and package checks: https://github.com/mullermnm/flutter-lens/actions/runs/46984427589
+Verified release: https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.6
+Actual rendering and package checks: https://github.com/mullermnm/flutter-lens/actions/runs/47095698811
 
-The example screenshots and installation tests passed. Complex screens may require explicit fixtures for providers, native plugins or fonts. This is a public alpha; I haven't yet verified live automatic skill selection in Codex or Claude Code. I'd like to learn which app setups fail and what developers need most. Please report reproducible errors through GitHub issues.
+Actual Flutter rendering passed on Linux, Windows and macOS. Example screenshots and skill installation tests passed. Complex screens may require explicit fixtures for providers, native plugins or fonts. This is a public alpha; I haven't yet verified live automatic skill selection in Codex or Claude Code. I'd like to learn which app setups fail and what developers need most. Please report reproducible errors through GitHub issues.
 
 Attach an actual Flutter PNG from the verified artifacts, not a mockup.
 
