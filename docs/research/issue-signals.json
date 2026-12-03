@@ -1,0 +1,92 @@
+[
+  {
+    "repository": "flutter/flutter",
+    "number": 115704,
+    "url": "https://github.com/flutter/flutter/issues/115704",
+    "theme": "widget-discovery",
+    "reactions": 160,
+    "comments": 35,
+    "state": "closed",
+    "problem": "Identify unfamiliar widgets and preview mock data without running the app."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 159342,
+    "url": "https://github.com/flutter/flutter/issues/159342",
+    "theme": "configuration-matrix",
+    "reactions": 99,
+    "comments": 5,
+    "state": "open",
+    "problem": "Review size, orientation, font and locale across configurations."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 40064,
+    "url": "https://github.com/flutter/flutter/issues/40064",
+    "theme": "offscreen-capture",
+    "reactions": 56,
+    "comments": 70,
+    "state": "open",
+    "problem": "Save a widget image without displaying that widget in an application."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 95733,
+    "url": "https://github.com/flutter/flutter/issues/95733",
+    "theme": "font-fidelity",
+    "reactions": 0,
+    "comments": 1,
+    "state": "closed",
+    "problem": "Replace placeholder test glyphs with readable text."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 75391,
+    "url": "https://github.com/flutter/flutter/issues/75391",
+    "theme": "font-fidelity",
+    "reactions": 0,
+    "comments": 15,
+    "state": "closed",
+    "problem": "Load Material icon fonts in golden tests."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 174568,
+    "url": "https://github.com/flutter/flutter/issues/174568",
+    "theme": "font-fidelity",
+    "reactions": 4,
+    "comments": 5,
+    "state": "open",
+    "problem": "First capture may miss asynchronously loaded Google Fonts."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 184182,
+    "url": "https://github.com/flutter/flutter/issues/184182",
+    "theme": "reproducibility",
+    "reactions": 13,
+    "comments": 20,
+    "state": "closed",
+    "problem": "Golden images changed after OS update."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 178317,
+    "url": "https://github.com/flutter/flutter/issues/178317",
+    "theme": "dependency-recovery",
+    "reactions": 1,
+    "comments": 2,
+    "state": "closed",
+    "problem": "Previewer crashed after plugin dependency change."
+  },
+  {
+    "repository": "flutter/flutter",
+    "number": 59755,
+    "url": "https://github.com/flutter/flutter/issues/59755",
+    "theme": "configuration-matrix",
+    "reactions": 0,
+    "comments": 3,
+    "state": "closed",
+    "problem": "Widget-test viewport/text discrepancy caused apparent overflow."
+  }
+]
