@@ -31,7 +31,7 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
     "import 'package:flutter_test/flutter_test.dart';","import "+dartString(importUri)+" as preview;",
     "void main() { testWidgets('Flutter Lens capture', (tester) async {",
     "tester.view.devicePixelRatio = "+v.pixelRatio+";",
-    diagnosticsOutput?"final semantics = tester.ensureSemantics(); addTearDown(semantics.dispose);":"",
+    diagnosticsOutput?"final semantics = tester.ensureSemantics(); try {":"",
     "tester.view.physicalSize = const Size("+v.width*v.pixelRatio+", "+v.height*v.pixelRatio+");",
     "addTearDown(tester.view.resetPhysicalSize); addTearDown(tester.view.resetDevicePixelRatio);",
     "await tester.runAsync(() async {",
@@ -67,6 +67,7 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
     "File("+dartString(output)+").writeAsBytesSync(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));",
     "} finally { image.dispose(); } });",
     "final error = tester.takeException(); if (error != null) throw StateError('Flutter render exception: '+error.toString());",
+    diagnosticsOutput?"} finally { semantics.dispose(); }":"",
     "}); }"
   ].join('\n');
 }
