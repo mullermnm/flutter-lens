@@ -2,7 +2,13 @@
 
 ## Get a first screenshot
 
-With Flutter on PATH and a build containing the `demo` command, run `flutter-lens demo --out preview.png` from a writable directory. From a source checkout, use `node bin/lens.mjs demo --out preview.png`. The command renders a bundled savings-screen fixture in a temporary Flutter package and prints the path to the PNG. It can fetch Flutter dependencies on the first run and removes its temporary project after rendering.
+With Node.js 20+ and Flutter on PATH, run the pinned GitHub release from a writable directory:
+
+```sh
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens demo --out preview.png
+```
+
+If the CLI is on PATH, run `flutter-lens demo --out preview.png`. From a source checkout, use `node bin/lens.mjs demo --out preview.png`. The command renders a bundled savings screen in a temporary Flutter package, prints the path to the PNG and cleans up the temporary package. The first run may download dependencies.
 
 ## README before-and-after demo
 
