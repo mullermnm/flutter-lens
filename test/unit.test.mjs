@@ -210,6 +210,24 @@ test('CLI and MCP expose actual comparison and path containment',async t=>{
  assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(JSON.parse(lines[1].result.content[0].text).changedPixels,1);assert.equal(lines[1].result.content[1].type,'image');assert.equal(lines[2].result.isError,true);
 });
 
+test('fixture theme and environment are not silently overridden or misreported',async t=>{
+ const root=await setup(t);
+ const file='lib/fixture.dart';
+ await writeFile(path.join(root,file),'Widget buildPreview() => const SizedBox();');
+ const input={root,trusted:true,fixture:file,width:100,height:100,pixelRatio:1};
+ let calls=0;
+ const runner=async(_cmd,args)=>{calls++;const generated=await readFile(path.join(root,args.at(-1)),'utf8');assert.match(generated,/preview\.buildPreview\(\)/);assert.doesNotMatch(generated,/theme: ThemeData\(brightness:/);await writeFile(path.join(root,path.dirname(args.at(-1)),'capture.png'),solid(100,100));};
+ for(const overrides of [{theme:'dark'},{direction:'rtl'},{textScale:1.5}]){
+  await assert.rejects(render({...input,...overrides},{runner}),/Fixture controls theme, direction and text scale/);
+ }
+ assert.equal(calls,0);
+ const result=await render(input,{runner});
+ assert.equal(result.provenance.theme,null);assert.equal(result.provenance.environment.direction,null);assert.equal(result.provenance.environment.textScale,null);
+ assert.deepEqual(result.provenance.environment.safeArea,[0,0,0,0]);assert.equal(calls,1);
+ const {renderMatrix}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
+ await assert.rejects(renderMatrix({root,trusted:true,fixture:file,outDir:path.join(root,'misleading-matrix')},{renderer:async()=>{throw Error('must not render');}}),/fixtures control theme/);
+ assert.ok(!(await readdir(root)).includes('misleading-matrix'));
+});
 test('matrix creates safe outputs and reports partial render failures without overwriting',async t=>{
  const root=await setup(t);const {renderMatrix,parseVariants}=await import('../skills/flutter-lens/scripts/artifacts.mjs');
  assert.throws(()=>parseVariants('phone:light,phone:light'),/duplicate/);
