@@ -6,7 +6,7 @@ The priority is reaching developers already looking for Flutter preview tooling.
 | --- | --- | --- |
 | GitHub repository search | Clear description, relevant topics, real use cases in README | README live; description and topics verified in the launch tracker |
 | skills.sh | Agent Skills-compatible structure and real user installs | Config committed; catalog visibility not confirmed |
-| Official MCP Registry | Namespace, verified package and valid server.json | Alpha 6 in npm and MCP Registry; Alpha 13 verified on GitHub |
+| Official MCP Registry | Namespace, verified package and valid server.json | Alpha 6 in npm and MCP Registry; Alpha 14 verified on GitHub |
 | Glama MCP servers | Submit the GitHub repository, claim with GitHub login | Maintainer metadata added; claim and public listing unverified |
 | Cursor Marketplace | Reviewed plugin package with skills / MCP | Candidate for future packaging; no listing |
 | ChatGPT/Codex plugin directory | Reviewed plugin with compatible execution environment | Requires feasibility review of local Flutter SDK and filesystem access; no listing |

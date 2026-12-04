@@ -1,6 +1,10 @@
 # Publishing Flutter Lens
 
-## Current release — Alpha 13
+## Current release — Alpha 14
+
+[GitHub Alpha 14 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.14) is public after all twelve jobs passed in [main verification 47330991282](https://github.com/mullermnm/flutter-lens/actions/runs/47330991282). Source commit: `4ff8f0a83bf6c71cc2ea81503c06a7fa886e1098`. Verified tarball SHA-256: `0f47f487af2df769ee0f6397d764f551f368be5ff1c27ffd7383ab4fb3fe78a2`. Includes Hooks discovery, project-scoped SDK checks, GoRouter fixture guidance, and styled labels in opt-in metadata. The official registry entries remain Alpha 6.
+
+## Previous release — Alpha 13
 
 [GitHub Alpha 13 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.13) is public. All twelve jobs passed in [main verification 47292861456](https://github.com/mullermnm/flutter-lens/actions/runs/47292861456). Source commit: `4d2d6b1bb0d9c66054fe65b79fc18b4b929902ba`. GitHub's reported tarball SHA-256: `e5d088604cbb27c62921073285fdbf28122a3a82d55d0fefa183dd2868bed62a`. This release includes constructor planning, observational timing, fixture metadata, file-only MCP output and font-warning improvements. npm and MCP Registry publication of Alpha 13 are not confirmed. Never overwrite published assets.
 
