@@ -443,6 +443,21 @@ test('render recovery gives specific, conservative advice',async()=>{
  for(const [s,c] of [['ProviderNotFoundException','missing-provider'],['MissingPluginException','missing-plugin'],['Required named parameter','constructor'],['A RenderFlex overflowed','layout-overflow'],['NetworkImageLoadException','network-image'],['unknown','render-failed']])assert.equal(classifyRenderFailure(Error(s)).code,c);
 });
 
+test('render advises a router fixture when a GoRouter screen lacks route context',async t=>{
+ const root=await setup(t);
+ const {render:renderPreview}=await import('../src/index.mjs');
+ const failure=new Error('The following assertion was thrown while handling a gesture:\nNo GoRouter found in context');
+ await assert.rejects(
+  renderPreview({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{runner:async()=>{throw failure;}}),
+  error=>{
+   assert.equal(error.cause,failure);
+   assert.match(error.message,/No GoRouter found in context/);
+   assert.match(error.message,/recovery \[missing-router\].*MaterialApp\.router/);
+   return true;
+  },
+ );
+});
+
 test('independent Node processes cannot overlap project render lock', {timeout:20000}, async t=>{
  const root=await setup(t);
  const moduleUrl=new URL('../skills/flutter-lens/scripts/project-lock.mjs',import.meta.url).href;

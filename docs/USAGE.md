@@ -72,6 +72,7 @@ The verified GitHub release includes:
 | Flutter not found | Ensure Flutter SDK is installed and on the agent shell PATH. |
 | Dependencies missing | In the trusted Flutter package, confirm `flutter_test` is declared under `dev_dependencies` with `sdk: flutter`, then run `flutter pub get` and `flutter-lens doctor`. |
 | Widget needs providers or state | Create an explicit isolated buildPreview fixture. |
+| No GoRouter found in context | Use a fixture with MaterialApp.router, the screen route and only the synthetic routes the scenario needs. |
 | Image not visible to agent | Open the returned PNG with an image-reading tool. If unavailable, state that visual review is incomplete. |
 | Native plugin missing | Use a supported test double or a real device for native integration. |
 
