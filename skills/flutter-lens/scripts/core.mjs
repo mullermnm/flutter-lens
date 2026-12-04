@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {parsePng} from './png.mjs';
-export const rendererVersion='0.1.0-alpha.14';
+export const rendererVersion='0.1.0-alpha.15';
 export const devices = Object.freeze({phone:{width:390,height:844,pixelRatio:2},compact:{width:360,height:800,pixelRatio:2},tablet:{width:768,height:1024,pixelRatio:1}});
 const pubspecName=/^\s*name:\s*([a-z][a-z0-9_]*)\s*(?:#.*)?$/m;
 export function within(root,file){const r=path.relative(root,file);return r!=='..'&&!r.startsWith('..'+path.sep)&&!path.isAbsolute(r);}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.15
+
+- The demo, render and review CLI commands reject unusable screenshot destinations before launching Flutter.
+- MCP reference review can save the current PNG and return comparison metrics without inline images.
+- Flutter preview provenance reports changes to a Pub workspace's shared package configuration during capture.
+
 ## 0.1.0-alpha.14
 
 - Screen discovery includes Flutter Hooks and Riverpod Hooks and ignores commented and example-string declarations.
