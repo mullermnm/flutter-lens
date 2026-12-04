@@ -19,7 +19,18 @@ class _InteractionPageState extends State<InteractionPage> {
             FilledButton(
               key: const ValueKey('show-details'),
               onPressed: () => setState(() => expanded = true),
-              child: const Text('Show details'),
+              child: const Text.rich(
+                TextSpan(
+                  text: 'Show ',
+                  children: [
+                    TextSpan(
+                      text: 'details',
+                      semanticsLabel: 'account details',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
             ),
             if (expanded) const Text('Balance: 2400 ETB'),
           ],
