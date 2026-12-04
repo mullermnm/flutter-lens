@@ -29,19 +29,29 @@ Flutter Lens renders actual Flutter widgets into PNG screenshots on your machine
 
 **Edit → Render → Inspect → Improve.** Get visual evidence for each change instead of guessing from source code.
 
-> **Developer preview.** [Alpha 10](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.10) passed all twelve verification jobs and is available through GitHub. Use the pinned GitHub release below. The npm `next` tag still serves Alpha 6.
+> **Developer preview.** [Alpha 11](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.11) passed all twelve verification jobs and is available through GitHub. Use the pinned GitHub release below. The npm `next` tag still serves Alpha 6.
 
 ## Quick start
 
 **Requirements:** Flutter SDK on PATH, Node.js 22.20+ for the skills installer, and an image-capable coding agent. The bundled renderer itself requires Node.js 20+. No separate MCP server or repository clone is required.
 
+### Try a sample screenshot
+
+With Node.js 20+ and Flutter on PATH, run this in an empty, writable directory:
+
+```sh
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens demo --out preview.png
+```
+
+Open `preview.png` to see the bundled Flutter screen. The first run may download dependencies.
+
 ### 1. Install the skill
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.10 --skill flutter-lens --agent '*' -g -y
+npx skills add mullermnm/flutter-lens@v0.1.0-alpha.11 --skill flutter-lens --agent '*' -g -y
 ```
 
-The installer supports Claude Code, Codex, Cursor, Antigravity and other compatible hosts. Reload your agent if needed. Omit `-g` for a project-only installation. To try the latest development skill, omit `@v0.1.0-alpha.10`.
+The installer supports Claude Code, Codex, Cursor, Antigravity and other compatible hosts. Reload your agent if needed. Omit `-g` for a project-only installation. To try the latest development skill, omit `@v0.1.0-alpha.11`.
 
 ### 2. Open your Flutter project and ask your agent
 
@@ -54,8 +64,8 @@ The agent can use the bundled renderer to discover the widget, produce a screens
 From the root of a trusted Flutter project:
 
 ```sh
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.10/flutter-lens-dev-0.1.0-alpha.10.tgz flutter-lens doctor
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.10/flutter-lens-dev-0.1.0-alpha.10.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens doctor
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage
 ```
 
 Replace the file and widget with your own. The command returns the absolute path of the real PNG. Open that image to inspect the result. Use `--out preview.png` to save it to a new file.
@@ -71,7 +81,7 @@ Replace the file and widget with your own. The command returns the absolute path
 | Pixel comparison | Review changes against a matching-size reference PNG |
 | Local CLI and MCP | Use images and structured results in your preferred agent |
 
-Alpha 10 finds shared dependency configuration in Dart Pub workspace members, reports missing Flutter test dependencies in `doctor`, and exposes `flutter-lens --version`. See the [verification run](https://github.com/mullermnm/flutter-lens/actions/runs/47218971452) and [development status](docs/PRODUCT-TASKS.md).
+Alpha 11 adds the bundled demo for a first screenshot and includes shared dependency checks for Dart Pub workspace members. See the [verification run](https://github.com/mullermnm/flutter-lens/actions/runs/47241035565) and [development status](docs/PRODUCT-TASKS.md).
 
 ## Compatibility
 
@@ -105,7 +115,7 @@ Actual autonomous skill selection and visual reasoning in live agent sessions ar
 The published package contains a local stdio MCP server. For Codex:
 
 ```sh
-codex mcp add flutter-lens -- npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.10/flutter-lens-dev-0.1.0-alpha.10.tgz flutter-lens-mcp --root /absolute/path/to/project --trusted-workspace
+codex mcp add flutter-lens -- npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens-mcp --root /absolute/path/to/project --trusted-workspace
 ```
 
 For Claude Code, replace `codex` with `claude`. Other clients can configure the same command and arguments in their local MCP settings. Replace the path with your own trusted project. Use the skill alone if you do not need MCP.

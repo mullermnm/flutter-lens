@@ -1,6 +1,10 @@
 # Publishing Flutter Lens
 
-## Current release — Alpha 10
+## Current release — Alpha 11
+
+[GitHub Alpha 11 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.11) was published after all twelve jobs passed in [main verification 47241035565](https://github.com/mullermnm/flutter-lens/actions/runs/47241035565). Source commit: `a6d26e2428b96c8ea72a19c2b522d117038e5b84`. Tarball SHA-256: `cd865a4110c825370783765d9a8f90e702504e923b68a254bfdeb813489465be`. This is the first GitHub release with the bundled `demo` command. The npm `next` tag and official MCP Registry still serve Alpha 6.
+
+## Previous release — Alpha 10
 
 [GitHub Alpha 10 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.10) was published after all twelve checks passed in [main verification 47218971452](https://github.com/mullermnm/flutter-lens/actions/runs/47218971452). Source commit: `faaabd49b13a5c7f942aa7a5772cd4ef15c54013`. Tarball SHA-256: `fee12946bb98138c089449c8ecb30c90e23b8b7b02b15439fe5b17d5a1822707`. The release provides Flutter dependency checks, Dart Pub workspace support and `flutter-lens --version`. The npm `next` tag and official MCP Registry still serve Alpha 6.
 
