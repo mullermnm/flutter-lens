@@ -82,6 +82,40 @@ export function run(command,args,{cwd,timeout=120000,env=process.env,signal}={})
     child.once('close',code=>{cleanup();if(cancelled||timedOut||code!==0)reject(new Error((cancelled?'Render cancelled':timedOut?'Render timed out':command+' exited '+code)+'\n'+out+'\n'+err));else resolve({out,err});});
   });
 }
+// Best-effort lexical masking for discovery; not Dart AST resolution.
+function maskDartNonCode(source){
+ const masked=source.split('');
+ const clear=(start,end)=>{for(let j=start;j<end;j++)if(masked[j]!=='\n'&&masked[j]!=='\r')masked[j]=' ';};
+ let i=0;
+ while(i<source.length){
+  const start=i;
+  if(source.startsWith('//',i)){
+   i+=2;while(i<source.length&&source[i]!=='\n'&&source[i]!=='\r')i++;
+  }else if(source.startsWith('/*',i)){
+   i+=2;let depth=1;
+   while(i<source.length&&depth){
+    if(source.startsWith('/*',i)){depth++;i+=2;}
+    else if(source.startsWith('*/',i)){depth--;i+=2;}
+    else i++;
+   }
+  }else{
+   const raw=source[i]==='r'&&['"',"'"].includes(source[i+1])&&(i===0||!/[A-Za-z0-9_$]/.test(source[i-1]));
+   const quote=source[i+(raw?1:0)];
+   if(quote!=='"'&&quote!=="'"){i++;continue;}
+   if(raw)i++;
+   const delimiter=source.startsWith(quote.repeat(3),i)?quote.repeat(3):quote;
+   i+=delimiter.length;
+   while(i<source.length){
+    if(!raw&&source[i]==='\\'){i=Math.min(source.length,i+2);continue;}
+    if(source.startsWith(delimiter,i)){i+=delimiter.length;break;}
+    i++;
+   }
+  }
+  clear(start,i);
+ }
+ return masked.join('');
+}
+
 export async function discover(root){
   root=await realpath(root);
   const lib=await resolveInside(root,'lib');const found=[];let scanned=0;
@@ -91,7 +125,7 @@ export async function discover(root){
     if(entry.isDirectory())await walk(p);
     else if(entry.isFile()&&p.endsWith('.dart')&&!/\.(g|freezed)\.dart$/.test(p)){
       scanned++;if((await stat(p)).size>512000)continue;
-      for(const m of (await readFile(p,'utf8')).matchAll(/\bclass\s+([A-Z]\w*)\s+extends\s+(?:[A-Za-z_]\w*\.)?(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget|HookWidget|StatefulHookWidget|HookConsumerWidget|StatefulHookConsumerWidget)\b/g)){
+      for(const m of maskDartNonCode(await readFile(p,'utf8')).matchAll(/\bclass\s+([A-Z]\w*)\s+extends\s+(?:[A-Za-z_]\w*\.)?(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget|HookWidget|StatefulHookWidget|HookConsumerWidget|StatefulHookConsumerWidget)\b/g)){
         found.push({file:path.relative(root,p).split(path.sep).join('/'),widget:m[1],likelyScreen:/Page$|Screen$|View$/.test(m[1])});if(found.length>=300)break;
       }
     }
