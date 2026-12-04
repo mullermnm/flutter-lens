@@ -58,6 +58,18 @@ test('demo explains failed Flutter setup and keeps the original error',async()=>
 });
 test('unsupported adapters are not advertised as implemented',()=>assert.throws(()=>adapterFor('react-native'),/Unsupported/));
 test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,8);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
+test('MCP file-only response mode validates output before rendering',async t=>{
+ const root=await setup(t);
+ const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});
+ const call=(id,args)=>req(id,'tools/call',{name:'render_screen',arguments:args});
+ const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root,'--trusted-workspace'],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),call(3,{imageMode:'file'}),call(4,{imageMode:'invalid'}),call(5,{imageMode:'file',outputFile:'../escape.png'})].join('\n')+'\n',encoding:'utf8',timeout:10000});
+ assert.equal(child.status,0,child.stderr);
+ const lines=child.stdout.trim().split('\n').map(JSON.parse);
+ assert.deepEqual(lines[1].result.tools.find(x=>x.name==='render_screen').inputSchema.properties.imageMode.enum,['inline','file']);
+ assert.match(lines[2].result.content[0].text,/requires outputFile/);
+ assert.match(lines[3].result.content[0].text,/imageMode must be inline or file/);
+ assert.match(lines[4].result.content[0].text,/workspace-relative/);
+});
 test('installed skill is self-contained without repo or node_modules',async t=>{
  const root=await setup(t);
  const {cp}=await import('node:fs/promises');
