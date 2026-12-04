@@ -7,12 +7,12 @@
     "url": "https://github.com/mullermnm/flutter-lens",
     "source": "github"
   },
-  "version": "0.1.0-alpha.13",
+  "version": "0.1.0-alpha.14",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "flutter-lens-dev",
-      "version": "0.1.0-alpha.13",
+      "version": "0.1.0-alpha.14",
       "transport": {
         "type": "stdio"
       },
