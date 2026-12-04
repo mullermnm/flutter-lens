@@ -117,6 +117,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
       - run: npm run check:release
       - name: Validate official MCP Registry metadata
         shell: bash
@@ -137,6 +140,10 @@ jobs:
           "$tmp/node_modules/.bin/flutter-lens" devices
           "$tmp/node_modules/.bin/flutter-lens" frameworks
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' | "$tmp/node_modules/.bin/flutter-lens-dev" | grep '"serverInfo"'
+          mkdir "$tmp/demo"
+          cd "$tmp/demo"
+          "$tmp/node_modules/.bin/flutter-lens" demo --out preview.png
+          "$tmp/node_modules/.bin/flutter-lens" inspect --file preview.png | jq -e '.width == 360 and .height == 800'
       - uses: actions/upload-artifact@v4
         with:
           name: npm-release-candidate
