@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.13 — candidate
+
+- Constructor planning now distinguishes class member declarations from calls in methods and later classes.
+- Read-only scenario assertions no longer advance animation time; explicit pumps control time changes.
+- Custom fixtures control their theme, direction and text scaling. Unsupported overrides are rejected rather than falsely labeled.
+- MCP render_screen supports opt-in file-only output to avoid embedding base64 PNG data; the agent must still open and inspect the screenshot.
+- Successful captures surface actionable font-loading warnings without returning raw child paths.
+- Localized fixture workflow documented; native-device parity and autonomous agent invocation remain unverified.
+
 ## 0.1.0-alpha.12
 
 - If Flutter setup fails, the bundled demo explains how to check the Flutter SDK in the current shell and keeps the original error.
