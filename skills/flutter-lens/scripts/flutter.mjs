@@ -94,8 +94,10 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
       const finder=step.key!==undefined?'find.byKey(ValueKey('+dartString(step.key)+'))':'find.text('+dartString(step.text)+')';
       const target='lensFinder'+i;
       const selector=step.action==='expectPresent'||step.action==='enterText'?finder:finder+'.hitTestable()';
+      const check='final '+target+' = '+selector+'; if ('+target+'.evaluate().length != 1) throw StateError('+dartString(prefix+': expected exactly one matching widget.')+');';
+      if(step.action==='expectPresent')return check;
       const op=step.action==='tap'?'await tester.tap('+target+');':step.action==='enterText'?'await tester.enterText('+target+', '+dartString(step.value)+');':step.action==='drag'?'await tester.drag('+target+', Offset('+step.dx+', '+step.dy+'));':'';
-      return 'final '+target+' = '+selector+'; if ('+target+'.evaluate().length != 1) throw StateError('+dartString(prefix+': expected exactly one matching widget.')+'); '+op+' await tester.pump(); await tester.pump(const Duration(milliseconds: 200));';
+      return check+' '+op+' await tester.pump(); await tester.pump(const Duration(milliseconds: 200));';
     }),
     ...frameOutputs.flatMap(({timeMs,file},i)=>[
       "await tester.pump(Duration(milliseconds: "+(timeMs-(i?frameOutputs[i-1].timeMs:0))+"));",
