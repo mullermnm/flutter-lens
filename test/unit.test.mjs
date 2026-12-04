@@ -350,6 +350,41 @@ test('MCP can compare existing screenshots without returning a diff image',async
  assert.equal(outside.result.isError,true);
 });
 
+test('MCP reads PNG artifacts relative to an explicitly selected member',async t=>{
+ const root=await setup(t);
+ const member=path.join(root,'packages','app');
+ await mkdir(member,{recursive:true});
+ await writeFile(path.join(root,'preview.png'),png);
+ await writeFile(path.join(member,'preview.png'),solid(2,2));
+ await writeFile(path.join(member,'reference.png'),solid(2,2));
+ const req=(id,method,params={})=>({jsonrpc:'2.0',id,method,params});
+ const call=(id,name,args)=>req(id,'tools/call',{name,arguments:args});
+ const project='packages/app';
+ const messages=[req(1,'initialize'),req(2,'tools/list'),
+  call(3,'inspect_png',{file:'preview.png'}),
+  call(4,'inspect_png',{project,file:'preview.png'}),
+  call(5,'compare_screens',{project,before:'reference.png',after:'preview.png',includeDiff:false}),
+  call(6,'inspect_png',{project,file:'../../preview.png'}),
+  call(7,'compare_screens',{project:'..',before:'reference.png',after:'preview.png',includeDiff:false}),
+ ];
+ const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{
+  cwd:new URL('..',import.meta.url),input:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',
+  encoding:'utf8',timeout:10000,
+ });
+ assert.equal(child.status,0,child.stderr);
+ const [,schema,workspace,app,comparison,outsideMember,outsideWorkspace]=child.stdout.trim().split('\n').map(JSON.parse);
+ const read=reply=>{assert.equal(reply.result.isError,undefined,JSON.stringify(reply.result));return JSON.parse(reply.result.content[0].text);};
+ assert.equal(read(workspace).width,1);
+ assert.equal(read(app).width,2);
+ assert.equal(read(comparison).totalPixels,4);
+ assert.equal(read(comparison).changedPixels,0);
+ for(const name of ['inspect_png','compare_screens']){
+  assert.equal(schema.result.tools.find(tool=>tool.name===name).inputSchema.properties.project.type,'string');
+ }
+ assert.equal(outsideMember.result.isError,true);
+ assert.equal(outsideWorkspace.result.isError,true);
+});
+
 test('fixture theme and environment are not silently overridden or misreported',async t=>{
  const root=await setup(t);
  const file='lib/fixture.dart';
