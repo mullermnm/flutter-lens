@@ -31,6 +31,27 @@ test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},as
  const result=await render({root,trusted:true,file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1});
  assert.deepEqual(result.dimensions,{width:390,height:844});
  assert.ok(result.image.length>2000);
+ // An agent often starts at the monorepo root, not the Flutter package.
+ const {spawnSync}=await import('node:child_process');
+ const {createHash}=await import('node:crypto');
+ const {checkPng}=await import('../src/core.mjs');
+ const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});
+ const call=(id,name,args)=>req(id,'tools/call',{name,arguments:args});
+ const client=spawnSync(process.execPath,[fileURLToPath(new URL('../bin/mcp.mjs',import.meta.url)),'--root',workspace,'--trusted-workspace'],{
+  cwd:workspace,encoding:'utf8',timeout:150000,maxBuffer:30000000,
+  input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),call(2,'discover_screens',{project:'app'}),call(3,'render_screen',{project:'app',file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,imageMode:'file',outputFile:'workspace-preview.png'})].join('\n')+'\n',
+ });
+ assert.equal(client.status,0,client.stderr);
+ const responses=client.stdout.trim().split('\n').map(JSON.parse);
+ assert.equal(responses[1].result.isError,undefined,JSON.stringify(responses[1]));
+ assert.ok(JSON.parse(responses[1].result.content[0].text).some(x=>x.widget==='DashboardPage'));
+ assert.equal(responses[2].result.isError,undefined,JSON.stringify(responses[2]));
+ assert.equal(responses[2].result.content.length,1);
+ const metadata=JSON.parse(responses[2].result.content[0].text);
+ assert.equal(metadata.workspacePath,'app/workspace-preview.png');
+ const png=await readFile(path.join(workspace,metadata.workspacePath));
+ assert.deepEqual(checkPng(png),{width:390,height:844});
+ assert.equal(metadata.imageSha256,createHash('sha256').update(png).digest('hex'));
 });
 
 test('the demo CLI renders a PNG from an empty working directory',{timeout:360000},async t=>{
