@@ -29,6 +29,7 @@ export function parseVariants(spec='phone:light,compact:dark,tablet:light'){
 }
 export async function renderMatrix(input,{renderer=render}={}){
  if(input.trusted!==true)throw new Error('Explicit trusted: true is required.');
+ if((input.framework??'flutter')==='flutter'&&input.fixture!==undefined)throw new Error('Flutter fixtures control theme; use named cases with explicit fixture files and devices instead of matrix.');
  const variants=parseVariants(input.variants);
  if(input.width!==undefined||input.height!==undefined||input.device!==undefined||input.theme!==undefined)throw new Error('Matrix variants determine device and theme; do not pass width, height, device or theme.');
  const dir=input.outDir?path.resolve(input.outDir):await mkdtemp(path.join(os.tmpdir(),'flutter-lens-matrix-'));
