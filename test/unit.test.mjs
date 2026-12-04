@@ -20,6 +20,19 @@ test('harness generation',()=>{const code=harness({importUri:'package:sample/hom
 test('untrusted execution and invalid class blocked',async t=>{const root=await setup(t);await assert.rejects(render({root}),/trusted/);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage(); evil'}),/class name/);});
 test('mocked subprocess failure cleans generated test',async t=>{const root=await setup(t);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{runner:async(command,args)=>{assert.equal(command,'flutter');assert.match(await readFile(path.join(root,args.at(-1)),'utf8'),/preview.HomePage/);throw new Error('mock failure');}}),/mock failure/);assert.ok(!(await readdir(root)).includes('test'));});
 test('mocked successful render plumbing (not real pixels)',async t=>{const root=await setup(t);const result=await render({root,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1},{runner:async(cmd,args)=>{const file=path.join(root,args.at(-1));const fake=solid(100,100);await writeFile(path.join(path.dirname(file),'capture.png'),fake);}});assert.equal(result.mimeType,'image/png');assert.deepEqual(result.dimensions,{width:100,height:100});assert.ok(!(await readdir(root)).includes('test'));});
+test('successful previews report font loading failures without leaking process output',async t=>{
+ const root=await setup(t);
+ const input={root,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1};
+ const preview=output=>render(input,{runner:async(_command,args)=>{
+  await writeFile(path.join(root,path.dirname(args.at(-1)),'capture.png'),solid(100,100));
+  return output;
+ }});
+ const normal=await preview({out:'All tests passed!'});
+ assert.ok(normal.warnings.every(warning=>!warning.includes('could not load')));
+ const failed=await preview({err:'Flutter Lens SDK font warning: /private/font.ttf\nother child output'});
+ assert.ok(failed.warnings.some(warning=>warning.includes('could not load a font manifest or font asset')));
+ assert.doesNotMatch(failed.warnings.join('\n'),/private|other child output/);
+});
 test('demo resolves the bundled fixture and cleans up the temporary project',async()=>{
  let root;
  const calls=[];

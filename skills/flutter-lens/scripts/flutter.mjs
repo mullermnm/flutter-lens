@@ -187,7 +187,7 @@ export async function render(input,{runner=run,signal}={}){
     const importUri=within(path.join(root,'lib'),file)?'package:'+pkg+'/'+path.relative(path.join(root,'lib'),file).split(path.sep).join('/'):path.relative(tmp,file).split(path.sep).join('/');
     const frameOutputs=frameTimes.map((timeMs,i)=>({timeMs,file:path.join(tmp,'frame_'+i+'.png')}));
     await writeFile(testFile,harness({importUri,widget:input.widget,fixture,viewport,dark:input.theme==='dark',settleMs,fontFile,sdkFonts,output:png,diagnosticsOutput,steps,frameOutputs,constructorArgs:input.constructorArgs,elementsOutput,includeText:input.includeText===true,environment}),{flag:'wx'});
-    await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000});
+    const {out='',err=''}=await runner('flutter',['test','--no-pub','--reporter','expanded',path.relative(root,testFile).split(path.sep).join('/')],{cwd:root,timeout:120000})??{};
     if((await stat(png)).size>16000000)throw new Error('PNG exceeds 16 MB. Choose a smaller viewport.');
     const image=await readFile(png),dimensions=checkPng(image);
     if(dimensions.width!==Math.ceil(viewport.width*viewport.pixelRatio)||dimensions.height!==Math.ceil(viewport.height*viewport.pixelRatio))throw new Error('Unexpected capture dimensions.');
@@ -198,7 +198,16 @@ export async function render(input,{runner=run,signal}={}){
     const afterInputs=await fingerprintFiles(root,inputFiles);
     const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
     const inputChangedDuringRender=!sameFingerprints(beforeInputs,afterInputs);
-    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:fixture?null:(input.theme??'light'),settleMs,fixture,environment:fixture?{...environment,direction:null,textScale:null}:environment,constructorArgsProvided:input.constructorArgs!==undefined,inputFiles:afterInputs,inputChangedDuringRender,platform:process.platform,arch:process.arch,fingerprintScope:'selected inputs only; transitive dependencies not fully fingerprinted'},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:[...(inputChangedDuringRender?['Selected inputs changed during capture; rerender before relying on this result.']:[]),'Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
+    const warnings=[
+      'Widget-test preview, not native-device parity.',
+      'Use a fixture for actual app theme, providers, routes and state.',
+      'Widget-test fonts may differ from device fonts.',
+    ];
+    if(/^(?:Flutter Lens font warning:|Flutter Lens SDK font warning:)/m.test(out+'\n'+err)){
+      warnings.push('Flutter Lens could not load a font manifest or font asset. Check pubspec.yaml font declarations and SDK assets before relying on text layout.');
+    }
+    if(inputChangedDuringRender)warnings.unshift('Selected inputs changed during capture; rerender before relying on this result.');
+    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:fixture?null:(input.theme??'light'),settleMs,fixture,environment:fixture?{...environment,direction:null,textScale:null}:environment,constructorArgsProvided:input.constructorArgs!==undefined,inputFiles:afterInputs,inputChangedDuringRender,platform:process.platform,arch:process.arch,fingerprintScope:'selected inputs only; transitive dependencies not fully fingerprinted'},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
   },{signal});
 }
