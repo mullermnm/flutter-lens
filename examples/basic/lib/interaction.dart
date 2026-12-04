@@ -33,6 +33,9 @@ class _InteractionPageState extends State<InteractionPage> {
               ),
             ),
             if (expanded) const Text('Balance: 2400 ETB'),
+            const Offstage(
+              child: Text('Hidden preview label', key: ValueKey('hidden-label')),
+            ),
           ],
         ),
       ),
