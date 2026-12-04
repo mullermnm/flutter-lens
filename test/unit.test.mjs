@@ -40,6 +40,22 @@ test('demo resolves the bundled fixture and cleans up the temporary project',asy
  assert.equal(result.demo,true);
  await assert.rejects(readdir(root),{code:'ENOENT'});
 });
+test('demo explains failed Flutter setup and keeps the original error',async()=>{
+ let root;
+ const failure=new Error('flutter: spawn flutter ENOENT');
+ await assert.rejects(renderDemo({runner:async(_command,args,{cwd})=>{
+  root=cwd;
+  assert.deepEqual(args,['pub','get']);
+  throw failure;
+ }}),error=>{
+  assert.match(error.message,/Run flutter --version in this terminal or agent shell/);
+  assert.match(error.message,/add its bin directory to PATH/);
+  assert.match(error.message,/spawn flutter ENOENT/);
+  assert.equal(error.cause,failure);
+  return true;
+ });
+ await assert.rejects(readdir(root),{code:'ENOENT'});
+});
 test('unsupported adapters are not advertised as implemented',()=>assert.throws(()=>adapterFor('react-native'),/Unsupported/));
 test('MCP initialize, list, call, trust and traversal errors',async t=>{const root=await setup(t);const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),req(3,'tools/call',{name:'discover_screens'}),req(4,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),req(5,'tools/call',{name:'discover_screens',arguments:{project:'..'}})].join('\n')+'\n',encoding:'utf8',timeout:10000});assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[0].result.protocolVersion,'2025-06-18');assert.equal(lines[1].result.tools.length,8);assert.match(lines[2].result.content[0].text,/HomePage/);assert.equal(lines[3].result.isError,true);assert.equal(lines[4].result.isError,true);});
 test('installed skill is self-contained without repo or node_modules',async t=>{
