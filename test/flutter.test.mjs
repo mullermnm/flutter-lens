@@ -140,6 +140,7 @@ test('real Flutter interaction scenario captures changed widget state',{timeout:
  const scaled=await render({...input,elements:true,includeText:true,textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]});
  assert.ok(scaled.elements.elements.some(n=>n.text==='Show details'));
  assert.ok(scaled.elements.elements.every(n=>!n.text?.includes('account details')));
+ assert.ok(scaled.elements.elements.every(n=>n.key!=='hidden-label'&&n.text!=='Hidden preview label'));
  assert.notEqual(scaled.imageSha256,before.imageSha256);
  assert.notEqual(before.imageSha256,after.imageSha256);
  await writeFile(path.join(root,'reference.png'),before.image);
