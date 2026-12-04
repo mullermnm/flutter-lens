@@ -127,6 +127,21 @@ test('real Flutter animation frames from a single widget-test session',{timeout:
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});for(const r of result.frames)await cp(r.path,path.join(dir,'animation-'+r.timeMs+'.png'));await writeFile(path.join(dir,'animation-timings.json'),JSON.stringify({elapsedMs:result.elapsedMs,frames:result.frames.map(({timeMs,imageSha256})=>({timeMs,imageSha256}))},null,2));}
 });
 
+test('an observation preserves the rendered animation frame until an explicit pump',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-observation-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const input={root,trusted:true,file:'lib/animation.dart',widget:'AnimationPage',pixelRatio:1,settleMs:0};
+ const assertion={action:'expectPresent',text:'Synthetic animation'};
+ const first=await render(input);
+ const observed=await render({...input,steps:[assertion]});
+ const advanced=await render({...input,steps:[assertion,{action:'pump',ms:200}]});
+ assert.equal(observed.scenario.completed,1);
+ assert.equal(observed.imageSha256,first.imageSha256);
+ assert.notEqual(advanced.imageSha256,first.imageSha256);
+});
+
 test('repeat-render benchmark verifies same-input screenshot determinism',{timeout:360000},async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'lens-repeat-'));t.after(()=>rm(root,{recursive:true,force:true}));
  await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
