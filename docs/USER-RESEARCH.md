@@ -85,6 +85,8 @@ An [October 24, 2026 firsthand Cursor report](https://forum.cursor.com/t/page-ca
 
 A separate MCP reproduction requested an occupied output path and received a missing-widget error, proving that the renderer opened the project before rejecting the unusable destination. Pick a fresh path as the documented workaround. Acceptance: report the occupied path before widget lookup, preserve the original PNG, and keep exclusive creation to handle a concurrent writer. The goal is to remove an avoidable render attempt, with no speed claim for successful previews.
 
+The same failure order was independently reproduced in the CLI: a second `demo --out preview.png` started Flutter with an occupied filename. The CLI regression checks the demo, standalone render, and reference-review entry points. Existing artifacts must remain intact, missing parent directories must be reported before rendering, and exclusive writes must still handle races.
+
 ## December 4, 2026 — file-only reference review for agent hosts
 
 A [January 23, 2026 Playwright MCP report](https://github.com/microsoft/playwright-mcp/issues/1326) describes a VS Code Copilot session receiving inline screenshots despite its omit setting, eventually hitting an HTTP 413 response. It is one firsthand report of image-payload pressure in another tool and is closed. No Flutter Lens usage is implied. The existing Lens workaround is to save a render in file mode and run CLI review separately.

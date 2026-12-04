@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,mkdir,rm,readdir,readFile,realpath} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawnSync,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {normalizeViewport,checkPng,discover,resolveInside,projectRoot,flutterPackageConfig,rendererVersion} from '../src/core.mjs';
@@ -356,6 +356,25 @@ test('MCP rejects an occupied output path before looking up the render target',a
  assert.equal(response.result.isError,true);
  assert.match(response.result.content[0].text,/outputFile already exists/);
  assert.deepEqual(await readFile(output),png);
+});
+
+test('CLI rejects unusable screenshot destinations before starting a preview',async t=>{
+ const root=await setup(t);
+ await writeFile(path.join(root,'preview.png'),png);
+ await mkdir(path.join(root,'review-result'));
+ const cli=fileURLToPath(new URL('../bin/lens.mjs',import.meta.url));
+ const runCli=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8',timeout:10000});
+ for(const [args,message] of [
+  [['demo','--out','preview.png'],/--out already exists/],
+  [['render','--trusted','--file','lib/missing.dart','--widget','HomePage','--out','no-parent/preview.png'],/Create the parent directory/],
+  [['review','--trusted','--reference','missing.png','--out-dir','review-result'],/--out-dir already exists/],
+ ]){
+  const child=runCli(...args);
+  assert.equal(child.status,1,child.stderr);
+  assert.match(child.stderr,message);
+ }
+ assert.deepEqual(await readFile(path.join(root,'preview.png')),png);
+ assert.deepEqual(await readdir(path.join(root,'review-result')),[]);
 });
 
 test('Flutter planning identifies safe direct candidates and fixture requirements',async t=>{

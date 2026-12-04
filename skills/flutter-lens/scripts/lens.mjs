@@ -1,16 +1,26 @@
 #!/usr/bin/env node
 import {parseArgs} from 'node:util';
-import {writeFile,mkdtemp} from 'node:fs/promises';
+import {writeFile,mkdtemp,mkdir,stat} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {render,discover,frameworks} from './index.mjs';
 import {devices,projectRoot,flutterPackageConfig,rendererVersion,run} from './core.mjs';
 import {readPng,inspectPng,comparePng} from './png.mjs';
-import {renderMatrix} from './artifacts.mjs';
+import {assertVacantOutput,renderMatrix} from './artifacts.mjs';
 import {review,renderCases} from './review.mjs';
 import {captureAnimation} from './animation.mjs';
 import {planFlutter} from './flutter-plan.mjs';
 import {renderDemo} from './demo.mjs';
+async function checkCliOutput(output,option){
+ if(output===undefined)return;
+ if(!output)throw new Error('Provide a path with '+option+'.');
+ await assertVacantOutput(output,option,'Choose a new destination.');
+ const parent=await stat(path.dirname(output)).catch(error=>{
+  if(error.code==='ENOENT')throw new Error('Create the parent directory for '+option+' before rendering.',{cause:error});
+  throw error;
+ });
+ if(!parent.isDirectory())throw new Error('The parent of '+option+' must be a directory.');
+}
 const usage='flutter-lens demo [--out preview.png]\nflutter-lens animate --trusted --file lib/page.dart --widget Page --times 0,100,300 [--out-dir new-folder]\nflutter-lens review --trusted --file lib/page.dart --widget Page --reference design.png [--out-dir new-folder]\nflutter-lens cases --trusted --cases test/previews.json [--out-dir new-folder]\nflutter-lens doctor [--root .]\nflutter-lens discover [--root .]\nflutter-lens plan --file lib/page.dart --widget Page\nflutter-lens render --trusted --file lib/page.dart --widget MyPage [--out preview.png]\nflutter-lens render --trusted --fixture lib/preview.dart [--out preview.png]\nflutter-lens render --trusted --file lib/page.dart --widget MyPage --args-json \'{"named":{"title":"Preview"}}\'\nflutter-lens render --trusted --file lib/page.dart --widget MyPage --scenario test/steps.json\nflutter-lens matrix --trusted --file lib/page.dart --widget MyPage [--variants phone:light,compact:dark] [--out-dir new-folder]\nflutter-lens inspect --file preview.png\nflutter-lens compare --before baseline.png --after preview.png [--out diff.png] [--threshold 8]\nflutter-lens devices\nflutter-lens frameworks\nflutter-lens render --framework swiftui --trusted --fixture Preview.swift\nflutter-lens render --framework compose --trusted --gradle-task :app:testDebugUnitTest --test-class example.LensPreviewTest';
 try{
  const [command,...args]=process.argv.slice(2);
@@ -66,14 +76,16 @@ try{
   const result=await captureAnimation({...v,constructorArgs:v['args-json']===undefined?undefined:JSON.parse(v['args-json']),frameTimesMs:v.times.split(',').map(Number),outDir:v['out-dir'],width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file'],includeText:v['include-text'],textScale:n('text-scale'),safeArea:v['safe-area']===undefined?undefined:v['safe-area'].split(',').map(Number)});console.log(JSON.stringify(result,null,2));
  }else if(command==='review'){
   if(v.framework!=='flutter')throw new Error('review currently supports Flutter.');
+  await checkCliOutput(v['out-dir'],'--out-dir');
   const n=k=>v[k]===undefined?undefined:Number(v[k]);
   const {image,diff,...report}=await review({...v,constructorArgs:v['args-json']===undefined?undefined:JSON.parse(v['args-json']),reference:v.reference,threshold:n('threshold'),width:n('width'),height:n('height'),pixelRatio:n('pixel-ratio'),settleMs:n('settle-ms'),fontFile:v['font-file'],includeText:v['include-text'],textScale:n('text-scale'),safeArea:v['safe-area']===undefined?undefined:v['safe-area'].split(',').map(Number)});
   const dir=v['out-dir']?path.resolve(v['out-dir']):await mkdtemp(path.join(os.tmpdir(),'lens-review-'));
-  if(v['out-dir'])await (await import('node:fs/promises')).mkdir(dir);
+  if(v['out-dir'])await mkdir(dir);
   const current=path.join(dir,'current.png');await writeFile(current,image,{flag:'wx'});
   const diffPath=diff?path.join(dir,'diff.png'):undefined;if(diff)await writeFile(diffPath,diff,{flag:'wx'});
   const result={...report,current,diffPath};await writeFile(path.join(dir,'review.json'),JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(result,null,2));if(report.comparisonError)process.exitCode=1;
  }else if(command==='render'||command==='demo'){
+  await checkCliOutput(v.out,'--out');
   const n=k=>v[k]===undefined?undefined:Number(v[k]);
   const {image,...info}=command==='demo'
    ? await renderDemo()
