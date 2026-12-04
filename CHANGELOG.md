@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.12
+
+- If Flutter setup fails, the bundled demo explains how to check the Flutter SDK in the current shell and keeps the original error.
+- Release verification installs the candidate tarball and checks a real 360 × 800 Flutter PNG generated from an empty directory.
+
 ## 0.1.0-alpha.11
 
 - Run `flutter-lens demo --out preview.png` with Node.js and Flutter installed to render a bundled screen from an empty directory without a Flutter project checkout or an emulator.
