@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.16
+
+- Compare saved screenshots in MCP with metrics only and skip encoding unused diff images in file-only reference review.
+- Inspect and compare PNGs relative to an explicitly selected Flutter workspace member.
+- Explain how to restore application localization context when an isolated preview reports a missing ancestor.
+
 ## 0.1.0-alpha.15
 
 - The demo, render and review CLI commands reject unusable screenshot destinations before launching Flutter.
