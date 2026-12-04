@@ -91,7 +91,7 @@ export async function discover(root){
     if(entry.isDirectory())await walk(p);
     else if(entry.isFile()&&p.endsWith('.dart')&&!/\.(g|freezed)\.dart$/.test(p)){
       scanned++;if((await stat(p)).size>512000)continue;
-      for(const m of (await readFile(p,'utf8')).matchAll(/\bclass\s+([A-Z]\w*)\s+extends\s+(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget)\b/g)){
+      for(const m of (await readFile(p,'utf8')).matchAll(/\bclass\s+([A-Z]\w*)\s+extends\s+(?:[A-Za-z_]\w*\.)?(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget|HookWidget|StatefulHookWidget|HookConsumerWidget|StatefulHookConsumerWidget)\b/g)){
         found.push({file:path.relative(root,p).split(path.sep).join('/'),widget:m[1],likelyScreen:/Page$|Screen$|View$/.test(m[1])});if(found.length>=300)break;
       }
     }
