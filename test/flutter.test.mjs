@@ -99,9 +99,19 @@ test('installed skill and real MCP PNG response',{timeout:360000},async t=>{
  t.after(()=>rm(path.dirname(data.path),{recursive:true,force:true}));
  assert.deepEqual(checkPng(await readFile(data.path)),{width:390,height:844});
  const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});
- const client=spawnSync(process.execPath,[path.join(skill,'scripts','mcp.mjs'),'--root',root,'--trusted-workspace'],{cwd:root,input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,outputFile:'mcp-preview.png'}}),req(3,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,outputFile:'mcp-file-only.png',imageMode:'file'}})].join('\n')+'\n',encoding:'utf8',timeout:150000,maxBuffer:30000000});
+ const client=spawnSync(process.execPath,[path.join(skill,'scripts','mcp.mjs'),'--root',root,'--trusted-workspace'],{cwd:root,input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,outputFile:'mcp-preview.png'}}),req(3,'tools/call',{name:'render_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,outputFile:'mcp-file-only.png',imageMode:'file'}}),req(4,'tools/call',{name:'review_screen',arguments:{file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,reference:'mcp-preview.png',outputFile:'mcp-review.png',imageMode:'file'}})].join('\n')+'\n',encoding:'utf8',timeout:150000,maxBuffer:30000000});
  assert.equal(client.status,0,client.stderr);const lines=client.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines[1].result.isError,undefined,JSON.stringify(lines[1].result));const im=lines[1].result.content.find(x=>x.type==='image');assert.ok(im);assert.equal(im.mimeType,'image/png');assert.deepEqual(checkPng(Buffer.from(im.data,'base64')),{width:390,height:844});assert.deepEqual(await readFile(path.join(root,'mcp-preview.png')),Buffer.from(im.data,'base64'));
  assert.equal(lines[2].result.isError,undefined,JSON.stringify(lines[2].result));assert.equal(lines[2].result.content.length,1);assert.equal(lines[2].result.content[0].type,'text');const fileOnly=JSON.parse(lines[2].result.content[0].text);assert.equal(fileOnly.imageMode,'file');assert.equal(fileOnly.workspacePath,'mcp-file-only.png');assert.deepEqual(checkPng(await readFile(path.join(root,fileOnly.workspacePath))),{width:390,height:844});const {createHash}=await import('node:crypto');assert.equal(fileOnly.imageSha256,createHash('sha256').update(await readFile(path.join(root,fileOnly.workspacePath))).digest('hex'));
+ const reviewed=lines.find(line=>line.id===4);
+ assert.equal(reviewed.result.isError,undefined,JSON.stringify(reviewed.result));
+ assert.deepEqual(reviewed.result.content.map(item=>item.type),['text']);
+ const reviewReport=JSON.parse(reviewed.result.content[0].text);
+ assert.equal(reviewReport.imageMode,'file');
+ assert.equal(reviewReport.metadata.workspacePath,'mcp-review.png');
+ const reviewedPng=await readFile(path.join(root,'mcp-review.png'));
+ assert.deepEqual(checkPng(reviewedPng),{width:390,height:844});
+ assert.equal(reviewReport.metadata.imageSha256,createHash('sha256').update(reviewedPng).digest('hex'));
+ assert.equal(typeof reviewReport.comparison.changedPixels,'number');
 });
 
 test('real responsive preview matrix writes distinct PNGs and manifest',{timeout:360000},async t=>{

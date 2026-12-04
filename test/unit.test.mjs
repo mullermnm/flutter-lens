@@ -112,13 +112,17 @@ test('MCP file-only response mode validates output before rendering',async t=>{
  const root=await setup(t);
  const req=(id,method,params={})=>JSON.stringify({jsonrpc:'2.0',id,method,params});
  const call=(id,args)=>req(id,'tools/call',{name:'render_screen',arguments:args});
- const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root,'--trusted-workspace'],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),call(3,{imageMode:'file'}),call(4,{imageMode:'invalid'}),call(5,{imageMode:'file',outputFile:'../escape.png'})].join('\n')+'\n',encoding:'utf8',timeout:10000});
+ const review=(id,args)=>req(id,'tools/call',{name:'review_screen',arguments:{reference:'baseline.png',...args}});
+ const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root,'--trusted-workspace'],{cwd:new URL('..',import.meta.url),input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),req(2,'tools/list'),call(3,{imageMode:'file'}),call(4,{imageMode:'invalid'}),call(5,{imageMode:'file',outputFile:'../escape.png'}),review(6,{imageMode:'file'}),review(7,{imageMode:'file',outputFile:'../escape.png'})].join('\n')+'\n',encoding:'utf8',timeout:10000});
  assert.equal(child.status,0,child.stderr);
  const lines=child.stdout.trim().split('\n').map(JSON.parse);
  assert.deepEqual(lines[1].result.tools.find(x=>x.name==='render_screen').inputSchema.properties.imageMode.enum,['inline','file']);
  assert.match(lines[2].result.content[0].text,/requires outputFile/);
  assert.match(lines[3].result.content[0].text,/imageMode must be inline or file/);
  assert.match(lines[4].result.content[0].text,/workspace-relative/);
+ assert.deepEqual(lines[1].result.tools.find(x=>x.name==='review_screen').inputSchema.properties.imageMode.enum,['inline','file']);
+ assert.match(lines[5].result.content[0].text,/requires outputFile/);
+ assert.match(lines[6].result.content[0].text,/workspace-relative/);
 });
 test('installed skill is self-contained without repo or node_modules',async t=>{
  const root=await setup(t);

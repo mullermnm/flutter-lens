@@ -84,3 +84,9 @@ The generated Lens element snapshot walked all children, so a laid-out hidden br
 An [October 24, 2026 firsthand Cursor report](https://forum.cursor.com/t/page-capturescreenshot-hangs-for-minutes-while-other-browser-tools-still-work/175979) describes retrying screenshots while other browser tools still worked. This is one report about feedback-loop delays in a different product. Its workaround was to use the other working inspection tools or abort the stalled capture. It is neither a Flutter Lens report nor the same defect.
 
 A separate MCP reproduction requested an occupied output path and received a missing-widget error, proving that the renderer opened the project before rejecting the unusable destination. Pick a fresh path as the documented workaround. Acceptance: report the occupied path before widget lookup, preserve the original PNG, and keep exclusive creation to handle a concurrent writer. The goal is to remove an avoidable render attempt, with no speed claim for successful previews.
+
+## December 4, 2026 — file-only reference review for agent hosts
+
+A [January 23, 2026 Playwright MCP report](https://github.com/microsoft/playwright-mcp/issues/1326) describes a VS Code Copilot session receiving inline screenshots despite its omit setting, eventually hitting an HTTP 413 response. It is one firsthand report of image-payload pressure in another tool and is closed. No Flutter Lens usage is implied. The existing Lens workaround is to save a render in file mode and run CLI review separately.
+
+Lens advertised an output file for `review_screen` but rejected that option. Acceptance: file-mode review writes a new project-relative current PNG, returns its hash, path and comparison metadata, and emits no inline image. Default inline review stays available and CLI review can save the diff. This is isolated widget review; native interaction still needs a running app or runtime tool.
