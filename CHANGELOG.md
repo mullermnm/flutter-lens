@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0-alpha.13 — candidate
+## 0.1.0-alpha.14
+
+- Screen discovery includes Flutter Hooks and Riverpod Hooks and ignores commented and example-string declarations.
+- Doctor checks the Flutter SDK from the selected project directory. Missing GoRouter context now points to a route-aware fixture.
+- Opt-in widget snapshots include visible labels from Text.rich and exclude semantics-only replacement text.
+- CI verifies workspace-root MCP discovery and rendering of a Flutter member in a Dart Pub workspace.
+
+## 0.1.0-alpha.13
 
 - Constructor planning now distinguishes class member declarations from calls in methods and later classes.
 - Read-only scenario assertions no longer advance animation time; explicit pumps control time changes.
