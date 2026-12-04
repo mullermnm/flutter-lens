@@ -613,6 +613,22 @@ test('render recovery gives specific, conservative advice',async()=>{
  for(const [s,c] of [['ProviderNotFoundException','missing-provider'],['MissingPluginException','missing-plugin'],['Required named parameter','constructor'],['A RenderFlex overflowed','layout-overflow'],['NetworkImageLoadException','network-image'],['unknown','render-failed']])assert.equal(classifyRenderFailure(Error(s)).code,c);
 });
 
+test('render gives localization recovery for explicit Flutter diagnostics',async t=>{
+ const root=await setup(t);
+ const {render:renderPreview}=await import('../src/index.mjs');
+ const input={root,trusted:true,file:'lib/home.dart',widget:'HomePage'};
+ const failure=new Error('No MaterialLocalizations found.\nTextField widgets require MaterialLocalizations.');
+ await assert.rejects(renderPreview(input,{runner:async()=>{throw failure;}}),error=>{
+  assert.equal(error.cause,failure);
+  assert.match(error.message,/No MaterialLocalizations found/);
+  assert.match(error.message,/recovery \[missing-localizations\]/);
+  assert.match(error.message,/localizationsDelegates.*supportedLocales/);
+  return true;
+ });
+ const {classifyRenderFailure}=await import('../skills/flutter-lens/scripts/recovery.mjs');
+ assert.equal(classifyRenderFailure(new Error('Null check operator used on a null value')).code,'render-failed');
+});
+
 test('render advises a router fixture when a GoRouter screen lacks route context',async t=>{
  const root=await setup(t);
  const {render:renderPreview}=await import('../src/index.mjs');
