@@ -242,6 +242,18 @@ test('Flutter planning identifies safe direct candidates and fixture requirement
  assert.equal(result.directCandidate,false);assert.deepEqual(result.requiredNamed,['title']);assert.deepEqual(result.dependencyHints,['riverpod']);
  await assert.rejects(planFlutter({root,file:'lib/home.dart',widget:'Missing'}),/locate/);
 });
+test('Flutter planning ignores constructor calls in methods and later classes',async t=>{
+ const root=await setup(t);const {planFlutter}=await import('../skills/flutter-lens/scripts/flutter-plan.mjs');
+ const file='lib/home.dart';
+ await writeFile(path.join(root,file),'class HomePage extends StatelessWidget { Widget build(BuildContext context) { return HomePage(title: title); } const HomePage({required this.title}); final String title; }');
+ const result=await planFlutter({root,file,widget:'HomePage'});
+ assert.deepEqual(result.requiredNamed,['title']);
+ assert.equal(result.directCandidate,false);
+ await writeFile(path.join(root,file),'class HomePage extends StatelessWidget { Widget build(BuildContext context) => const SizedBox(); } class Other { final page = HomePage(); }');
+ const implicit=await planFlutter({root,file,widget:'HomePage'});
+ assert.equal(implicit.constructorSignature,null);
+ assert.equal(implicit.directCandidate,false);
+});
 test('diagnostic harness includes bounded actual render tree and semantics traversal',()=>{
  const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:1},diagnosticsOutput:'/tmp/diagnostics.json'});
  assert.match(code,/tester.ensureSemantics/);assert.match(code,/didExceedMaxLines/);assert.match(code,/SemanticsAction.tap/);assert.match(code,/20000/);
