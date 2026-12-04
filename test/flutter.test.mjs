@@ -117,7 +117,9 @@ test('real Flutter interaction scenario captures changed widget state',{timeout:
  assert.ok(after.elements.elements.some(n=>n.key==='show-details'&&n.bounds.width>0));
  assert.equal(after.elements.textIncluded,false);assert.ok(after.elements.elements.every(n=>!Object.hasOwn(n,'text')));
  const scaled=await render({...input,elements:true,includeText:true,textScale:1.5,direction:'rtl',safeArea:[0,24,0,16]});
- assert.ok(scaled.elements.elements.some(n=>n.text==='Show details'));assert.notEqual(scaled.imageSha256,before.imageSha256);
+ assert.ok(scaled.elements.elements.some(n=>n.text==='Show details'));
+ assert.ok(scaled.elements.elements.every(n=>!n.text?.includes('account details')));
+ assert.notEqual(scaled.imageSha256,before.imageSha256);
  assert.notEqual(before.imageSha256,after.imageSha256);
  await writeFile(path.join(root,'reference.png'),before.image);
  const {review}=await import('../skills/flutter-lens/scripts/review.mjs');

@@ -128,7 +128,7 @@ export function harness({importUri,widget,fixture=false,viewport:v,dark=false,se
       "if (rect.isFinite && rect.width > 0 && rect.height > 0 && rect.overlaps(Offset.zero & boundary.size)) {",
       "final node = <String,Object?>{'type': widget.runtimeType.toString(), 'bounds': {'x': rect.left,'y':rect.top,'width':rect.width,'height':rect.height}};",
       "if (k is ValueKey<String> && k.value.length <= 200) node['key'] = k.value;",
-      includeText?"if (widget is Text && widget.data != null) { final value = widget.data!; node['text'] = value.length > 160 ? value.substring(0,160) : value; }":"",
+      includeText?"if (widget is Text) { final value = widget.data ?? widget.textSpan?.toPlainText(includeSemanticsLabels: false, includePlaceholders: false); if (value != null) node['text'] = value.length > 160 ? value.substring(0,160) : value; }":"",
       "nodes.add(node); } } element.visitChildren(visitElement); }",
       "visitElement(key.currentContext! as Element);",
       "File("+dartString(elementsOutput)+").writeAsStringSync(jsonEncode({'schemaVersion':1,'coordinateSpace':'logical-pixels','textIncluded':"+includeText+",'visited':visited,'truncated':visited>20000||nodes.length>=200,'elements':nodes}));"
