@@ -49,7 +49,7 @@ try{
     checks.dependencies={ok:false,fix:'Run flutter pub get in the trusted project to regenerate the package configuration.'};
    }
   }catch(e){checks.project={ok:false,fix:e.message};}
-  try{const r=await run('flutter',['--version'],{cwd:process.cwd(),timeout:30000});checks.flutter={ok:true,version:r.out.trim()};}catch(e){checks.flutter={ok:false,fix:'Install Flutter SDK, add flutter to PATH, and verify flutter --version.',detail:e.message};}
+  try{const r=await run('flutter',['--version'],{cwd:checks.project.root??process.cwd(),timeout:30000});checks.flutter={ok:true,version:r.out.trim()};}catch(e){checks.flutter={ok:false,fix:'Install Flutter SDK, add flutter to PATH, and verify flutter --version.',detail:e.message};}
   const ok=Object.values(checks).every(x=>x.ok);console.log(JSON.stringify({ok,checks},null,2));if(!ok)process.exitCode=1;
  }
  else if(command==='discover')console.log(JSON.stringify(await discover({root:v.root,framework:v.framework}),null,2));
