@@ -172,7 +172,7 @@ export async function render(input,{runner=run,signal}={}){
   const frameTimes=input.frameTimesMs===undefined?[]:validateFrameTimes(input.frameTimesMs);
   if(frameTimes.length*viewport.width*viewport.height*viewport.pixelRatio**2>24000000)throw new Error('Animation pixel budget exceeded; reduce viewport, ratio or frame count.');
   const environment=validateEnvironment(input);
-  if(fixture&&(input.direction!==undefined||input.textScale!==undefined))throw new Error('Fixture controls direction and text scale; configure these in buildPreview().');
+  if(fixture&&(input.direction!==undefined||input.textScale!==undefined||input.theme!==undefined))throw new Error('Fixture controls theme, direction and text scale; configure these in buildPreview().');
   const fontFile=input.fontFile?await resolveInside(root,input.fontFile):undefined;
   const inputFiles=renderInputFiles(input);
   const beforeInputs=await fingerprintFiles(root,inputFiles);
@@ -198,7 +198,7 @@ export async function render(input,{runner=run,signal}={}){
     const afterInputs=await fingerprintFiles(root,inputFiles);
     const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
     const inputChangedDuringRender=!sameFingerprints(beforeInputs,afterInputs);
-    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:input.theme??'light',settleMs,fixture,environment,constructorArgsProvided:input.constructorArgs!==undefined,inputFiles:afterInputs,inputChangedDuringRender,platform:process.platform,arch:process.arch,fingerprintScope:'selected inputs only; transitive dependencies not fully fingerprinted'},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:[...(inputChangedDuringRender?['Selected inputs changed during capture; rerender before relying on this result.']:[]),'Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
+    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:fixture?null:(input.theme??'light'),settleMs,fixture,environment:fixture?{...environment,direction:null,textScale:null}:environment,constructorArgsProvided:input.constructorArgs!==undefined,inputFiles:afterInputs,inputChangedDuringRender,platform:process.platform,arch:process.arch,fingerprintScope:'selected inputs only; transitive dependencies not fully fingerprinted'},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings:[...(inputChangedDuringRender?['Selected inputs changed during capture; rerender before relying on this result.']:[]),'Widget-test preview, not native-device parity.','Use a fixture for actual app theme, providers, routes and state.','Fonts may differ; declared app fonts and available SDK material fonts are loaded; provide fontFile for overrides.']};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
   },{signal});
 }
