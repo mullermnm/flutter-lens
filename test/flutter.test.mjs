@@ -46,6 +46,27 @@ test('the demo CLI renders a PNG from an empty working directory',{timeout:36000
  assert.deepEqual(checkPng(await readFile(output)),{width:360,height:800});
 });
 
+test('a missing SDK font emits a warning and still captures a Flutter PNG',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-font-warning-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ const {harness}=await import('../src/flutter.mjs');
+ const {checkPng}=await import('../src/core.mjs');
+ const output=path.join(root,'preview.png');
+ await mkdir(path.join(root,'test'),{recursive:true});
+ await writeFile(path.join(root,'test','font_warning_test.dart'),harness({
+  importUri:'package:lens_example/dashboard.dart',
+  widget:'DashboardPage',
+  viewport:{width:360,height:800,pixelRatio:1},
+  sdkFonts:{LensMissing:[path.join(root,'missing.ttf')]},
+  output,
+ }));
+ const result=await run('flutter',['test','--no-pub','--reporter','expanded','test/font_warning_test.dart'],{cwd:root});
+ assert.match(result.out+'\n'+result.err,/^Flutter Lens SDK font warning:/m);
+ assert.deepEqual(checkPng(await readFile(output)),{width:360,height:800});
+});
+
 test('installed skill and real MCP PNG response',{timeout:360000},async t=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'lens-install-real-'));t.after(()=>rm(root,{recursive:true,force:true}));
  await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
