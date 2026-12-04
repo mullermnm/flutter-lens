@@ -334,6 +334,26 @@ test('MCP artifact output confinement rejects traversal, absolute paths, symlink
  await assert.rejects(workspaceOutput(root,'alias/a.png'),/escapes/);
 });
 
+test('MCP rejects an occupied output path before looking up the render target',async t=>{
+ const root=await setup(t);
+ const output=path.join(root,'preview.png');
+ await writeFile(output,png);
+ const requests=[
+  {jsonrpc:'2.0',id:1,method:'initialize'},
+  {jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'render_screen',arguments:{
+   file:'lib/missing.dart',widget:'HomePage',imageMode:'file',outputFile:'preview.png',
+  }}},
+ ];
+ const server=spawnSync(process.execPath,['bin/mcp.mjs','--root',root,'--trusted-workspace'],{
+  cwd:new URL('..',import.meta.url),input:requests.map(x=>JSON.stringify(x)).join('\n')+'\n',encoding:'utf8',timeout:10000,
+ });
+ assert.equal(server.status,0,server.stderr);
+ const response=server.stdout.trim().split('\n').map(JSON.parse).find(x=>x.id===2);
+ assert.equal(response.result.isError,true);
+ assert.match(response.result.content[0].text,/outputFile already exists/);
+ assert.deepEqual(await readFile(output),png);
+});
+
 test('Flutter planning identifies safe direct candidates and fixture requirements',async t=>{
  const root=await setup(t);const {planFlutter}=await import('../skills/flutter-lens/scripts/flutter-plan.mjs');
  await writeFile(path.join(root,'lib','home.dart'),'class HomePage extends StatelessWidget { const HomePage({super.key}); }');

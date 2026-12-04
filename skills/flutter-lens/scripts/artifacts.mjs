@@ -1,4 +1,4 @@
-import {realpath,stat,writeFile,mkdir,mkdtemp} from 'node:fs/promises';
+import {lstat,realpath,stat,writeFile,mkdir,mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {devices,within} from './core.mjs';
@@ -9,7 +9,10 @@ export async function workspaceOutput(root,relative){
  root=await realpath(root);
  const parent=await realpath(path.resolve(root,path.dirname(relative)));
  if(!within(root,parent)||!(await stat(parent)).isDirectory())throw new Error('Output path escapes project root or parent is not a directory.');
- return path.join(parent,path.basename(relative));
+ const output=path.join(parent,path.basename(relative));
+ try{await lstat(output);}
+ catch(error){if(error.code==='ENOENT')return output;throw error;}
+ throw Object.assign(new Error('EEXIST: outputFile already exists. Choose a new workspace-relative PNG path.'),{code:'EEXIST'});
 }
 export async function saveWorkspacePng(root,relative,image){
  const output=await workspaceOutput(root,relative);
