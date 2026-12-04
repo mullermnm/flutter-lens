@@ -93,6 +93,12 @@ A separate MCP reproduction requested an occupied output path and received a mis
 
 The same failure order was independently reproduced in the CLI: a second `demo --out preview.png` started Flutter with an occupied filename. The CLI regression checks the demo, standalone render, and reference-review entry points. Existing artifacts must remain intact, missing parent directories must be reported before rendering, and exclusive writes must still handle races.
 
+## December 4, 2026 — skip unused diff images during file-only review
+
+[Marionette #131](https://github.com/leancodepl/marionette_mcp/issues/131), opened October 7, 2026, describes switching between live Flutter apps and interrupting a session when connecting took minutes. The reporter used a client timeout and linked a workaround that reuses device sessions. The October 24 Cursor screenshot timeout above is a second independent report about interrupted visual iteration. These are firsthand reports in runtime tools, with different causes from the Lens regression here.
+
+A Lens reference review requested in file mode still encoded a diff PNG that the server discarded. To reproduce without the Flutter SDK, supply a fixed current PNG with one changed pixel and compare against a baseline. Acceptance: the file-only path keeps the actual PNG, diagnostics and the same change metrics as inline mode, and does not create a diff PNG. The default inline and CLI review paths still produce a diff. This removes unnecessary processing without claiming a measured speedup.
+
 ## December 4, 2026 — file-only reference review for agent hosts
 
 A [January 23, 2026 Playwright MCP report](https://github.com/microsoft/playwright-mcp/issues/1326) describes a VS Code Copilot session receiving inline screenshots despite its omit setting, eventually hitting an HTTP 413 response. It is one firsthand report of image-payload pressure in another tool and is closed. No Flutter Lens usage is implied. The existing Lens workaround is to save a render in file mode and run CLI review separately.

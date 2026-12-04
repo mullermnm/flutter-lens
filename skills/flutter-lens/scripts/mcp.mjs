@@ -59,7 +59,7 @@ async function call(name,args={},signal){
   if(args.framework&&args.framework!=='flutter')throw new Error('review currently supports Flutter.');
   const mode=await prepareImageOutput(project,args);
   const {outputFile,imageMode:_,...input}=args;
-  const {image,diff,...report}=await review({...input,root:project,trusted},{signal});
+  const {image,diff,...report}=await review({...input,root:project,trusted},{signal,includeDiff:mode==='inline'});
   if(outputFile!==undefined)await persistImage(project,outputFile,image,report.metadata);
   if(mode==='file')return {content:[text(JSON.stringify({...report,imageMode:'file',note:'Open the saved current PNG and reference using an image reader. Use CLI review for a diff PNG.'}))]};
   const content=[{type:'image',mimeType:'image/png',data:image.toString('base64')},text(JSON.stringify(report))];

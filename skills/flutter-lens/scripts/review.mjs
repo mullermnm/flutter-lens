@@ -7,7 +7,7 @@ import {readPng,comparePng,inspectPng} from './png.mjs';
 import {constructorExpression} from './constructor-args.mjs';
 import {validateSteps,validateEnvironment} from './flutter.mjs';
 
-export async function review(input,{renderer=render,signal}={}){
+export async function review(input,{renderer=render,signal,includeDiff=true}={}){
  if(input.trusted!==true)throw new Error('Explicit trusted project required.');
  const {reference,threshold=8,...opts}=input;
  if(!reference)throw new Error('Provide a project-relative reference PNG.');
@@ -18,8 +18,8 @@ export async function review(input,{renderer=render,signal}={}){
  const current=await renderer({...opts,root,diagnostics:true},{signal});
  const {image,...metadata}=current;
  try{
-  const {image:diff,...comparison}=comparePng(baseline,image,{threshold,makeDiff:true});
-  return {image,diff,metadata,comparison,reference:{file:reference,width:expected.width,height:expected.height,sha256:expected.sha256},note:'Pixel differences are evidence, not a design-quality score. Inspect both PNGs and the diff.'};
+  const {image:diff,...comparison}=comparePng(baseline,image,{threshold,makeDiff:includeDiff});
+  return {image,diff,metadata,comparison,reference:{file:reference,width:expected.width,height:expected.height,sha256:expected.sha256},note:'Pixel differences are evidence, not a design-quality score. Inspect both PNGs'+(diff?' and the diff.':'.')};
  }catch(e){
   return {image,metadata,comparisonError:String(e.message??e),reference:{file:reference,width:expected.width,height:expected.height,sha256:expected.sha256},note:'Actual preview succeeded; reference comparison unavailable. Align viewport and PNG format.'};
  }
