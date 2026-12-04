@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {withProjectLock} from './project-lock.mjs';
-import {fingerprintFiles,sameFingerprints,renderInputFiles} from './provenance.mjs';
+import {fingerprintFiles,fingerprintWorkspacePackageConfig,sameFingerprints,renderInputFiles} from './provenance.mjs';
 import {validateFrameTimes} from './animation-times.mjs';
 import {constructorExpression} from './constructor-args.mjs';
 import {projectRoot,flutterPackageConfig,resolveInside,within,normalizeViewport,run,checkPng,discover} from './core.mjs';
@@ -175,7 +175,9 @@ export async function render(input,{runner=run,signal}={}){
   if(fixture&&(input.direction!==undefined||input.textScale!==undefined||input.theme!==undefined))throw new Error('Fixture controls theme, direction and text scale; configure these in buildPreview().');
   const fontFile=input.fontFile?await resolveInside(root,input.fontFile):undefined;
   const inputFiles=renderInputFiles(input);
-  const beforeInputs=await fingerprintFiles(root,inputFiles);
+  const [beforeInputs,beforeWorkspaceConfig]=await Promise.all([
+    fingerprintFiles(root,inputFiles),fingerprintWorkspacePackageConfig(root),
+  ]);
   const sdkFonts=await sdkMaterialFonts(root);
   const testRoot=path.join(root,'test');let madeTestRoot=false;
   try{await mkdir(testRoot);madeTestRoot=true;}catch(e){if(e.code!=='EEXIST')throw e;}
@@ -195,9 +197,11 @@ export async function render(input,{runner=run,signal}={}){
     for(const {timeMs,file} of frameOutputs){const size=(await stat(file)).size;frameBytes+=size;if(size>16000000||frameBytes>48000000)throw new Error('Animation byte budget exceeded.');const image=await readFile(file);const actual=checkPng(image);if(actual.width!==dimensions.width||actual.height!==dimensions.height)throw new Error('Unexpected frame dimensions.');frames.push({timeMs,image,dimensions:actual,imageSha256:createHash('sha256').update(image).digest('hex')});}
     const diagnostics=diagnosticsOutput?JSON.parse(await readFile(diagnosticsOutput,'utf8')):undefined;
     const elements=elementsOutput?JSON.parse(await readFile(elementsOutput,'utf8')):undefined;
-    const afterInputs=await fingerprintFiles(root,inputFiles);
+    const [afterInputs,workspacePackageConfig]=await Promise.all([
+      fingerprintFiles(root,inputFiles),fingerprintWorkspacePackageConfig(root),
+    ]);
     const sourceSha256=createHash('sha256').update(await readFile(file)).digest('hex');
-    const inputChangedDuringRender=!sameFingerprints(beforeInputs,afterInputs);
+    const inputChangedDuringRender=!sameFingerprints(beforeInputs,afterInputs)||!sameFingerprints(beforeWorkspaceConfig,workspacePackageConfig);
     const warnings=[
       'Widget-test preview, not native-device parity.',
       'Use a fixture for actual app theme, providers, routes and state.',
@@ -207,7 +211,7 @@ export async function render(input,{runner=run,signal}={}){
       warnings.push('Flutter Lens could not load a font manifest or font asset. Check pubspec.yaml font declarations and SDK assets before relying on text layout.');
     }
     if(inputChangedDuringRender)warnings.unshift('Selected inputs changed during capture; rerender before relying on this result.');
-    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:fixture?null:(input.theme??'light'),settleMs,fixture,environment:fixture?{...environment,direction:null,textScale:null}:environment,constructorArgsProvided:input.constructorArgs!==undefined,inputFiles:afterInputs,inputChangedDuringRender,platform:process.platform,arch:process.arch,fingerprintScope:'selected inputs only; transitive dependencies not fully fingerprinted'},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings};
+    return {image,...(frames.length?{frames}:{}),...(elements?{elements}:{}),...(steps.length?{scenario:{completed:steps.length,actions:steps.map(x=>x.action),capture:'final-state'}}:{}),...(diagnostics?{diagnostics}:{}),provenance:{schemaVersion:1,sourceSha256,source:path.relative(root,file).split(path.sep).join('/'),theme:fixture?null:(input.theme??'light'),settleMs,fixture,environment:fixture?{...environment,direction:null,textScale:null}:environment,constructorArgsProvided:input.constructorArgs!==undefined,inputFiles:afterInputs,...(workspacePackageConfig?{workspacePackageConfig}:{}),inputChangedDuringRender,platform:process.platform,arch:process.arch,fingerprintScope:'selected inputs only; transitive dependencies not fully fingerprinted'},mimeType:'image/png',dimensions,framework:'flutter',viewport,warnings};
   }finally{await rm(tmp,{recursive:true,force:true});if(madeTestRoot){try{await rmdir(testRoot);}catch{}}}
   },{signal});
 }
