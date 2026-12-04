@@ -12,7 +12,39 @@ export async function planFlutter({root='.',file,widget}){
  if(!declaration)throw new Error('Could not locate widget declaration.');
  const tail=clean.slice(declaration.index+declaration[0].length);
  // Deliberately conservative: this is a source hint, not Dart AST resolution.
- const ctor=new RegExp('\\b(?:const\\s+)?'+widget+'\\s*\\(').exec(tail);
+ const candidate=new RegExp('^(?:(?:const|factory|external)\\s+)*'+widget+'\\s*\\(');
+ let ctor=null,depth=0,parens=0,brackets=0,memberStart=true;
+ for(let i=0;i<tail.length;i++){
+  const c=tail[i];
+  if(depth===0&&parens===0&&brackets===0){
+   if(c==='}')break;
+   if(memberStart&&!/\s/.test(c)){
+    if(c==='@'){
+     const annotation=/^@[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*/.exec(tail.slice(i));
+     if(annotation){
+      i+=annotation[0].length-1;
+      while(i+1<tail.length&&/\s/.test(tail[i+1]))i++;
+      if(tail[i+1]==='('){
+       let nesting=0;
+       do{i++;if(tail[i]==='(')nesting++;else if(tail[i]===')')nesting--;}while(nesting>0&&i+1<tail.length);
+       if(nesting!==0)break;
+      }
+      continue;
+     }
+    }
+    const match=candidate.exec(tail.slice(i));
+    if(match){ctor={index:i,0:match[0]};break;}
+    memberStart=false;
+   }
+  }
+  if(c==='{')depth++;
+  else if(c==='}'){depth--;if(depth===0&&parens===0&&brackets===0)memberStart=true;}
+  else if(c==='(')parens++;
+  else if(c===')')parens--;
+  else if(c==='[')brackets++;
+  else if(c===']')brackets--;
+  else if(c===';'&&depth===0&&parens===0&&brackets===0)memberStart=true;
+ }
  let signature=null;
  if(ctor){let start=ctor.index+ctor[0].length,depth=1,i=start;for(;i<tail.length&&depth;i++){if(tail[i]==='(')depth++;if(tail[i]===')')depth--;}if(!depth)signature=tail.slice(start,i-1).trim();}
  const requiredNamed=signature===null?[]:[...signature.matchAll(/\brequired\s+(?:(?:this|super)\.)?([A-Za-z_]\w*)(?:\s+([A-Za-z_]\w*))?/g)].map(m=>m[2]??m[1]);
