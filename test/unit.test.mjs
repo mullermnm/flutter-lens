@@ -613,6 +613,34 @@ test('render recovery gives specific, conservative advice',async()=>{
  for(const [s,c] of [['ProviderNotFoundException','missing-provider'],['MissingPluginException','missing-plugin'],['Required named parameter','constructor'],['A RenderFlex overflowed','layout-overflow'],['NetworkImageLoadException','network-image'],['unknown','render-failed']])assert.equal(classifyRenderFailure(Error(s)).code,c);
 });
 
+test('MCP discovery can succeed before a missing Flutter executable blocks rendering', {skip:process.platform==='win32'},async t=>{
+ const root=await setup(t);
+ const request=(id,method,params={})=>({jsonrpc:'2.0',id,method,params});
+ const messages=[
+  request(1,'initialize'),
+  request(2,'tools/call',{name:'discover_screens',arguments:{}}),
+  request(3,'tools/call',{name:'render_screen',arguments:{file:'lib/home.dart',widget:'HomePage'}}),
+ ];
+ const result=spawnSync(process.execPath,['bin/mcp.mjs','--root',root,'--trusted-workspace'],{
+  cwd:new URL('..',import.meta.url),env:{...process.env,PATH:''},encoding:'utf8',timeout:10000,
+  input:messages.map(value=>JSON.stringify(value)).join('\n')+'\n',
+ });
+ assert.equal(result.status,0,result.stderr);
+ const [,discovery,render]=result.stdout.trim().split('\n').map(JSON.parse);
+ assert.equal(JSON.parse(discovery.result.content[0].text)[0].widget,'HomePage');
+ assert.equal(render.result.isError,true);
+ assert.match(render.result.content[0].text,/spawn flutter ENOENT/);
+ assert.match(render.result.content[0].text,/recovery \[missing-flutter-sdk\]/);
+ assert.match(render.result.content[0].text,/PATH.*MCP server.*flutter --version/);
+});
+
+test('Flutter SDK recovery recognizes the Windows launcher error conservatively',async()=>{
+ const {classifyRenderFailure}=await import('../skills/flutter-lens/scripts/recovery.mjs');
+ const windows=new Error("flutter exited 1\n'flutter' is not recognized as an internal or external command,\noperable program or batch file.");
+ assert.equal(classifyRenderFailure(windows).code,'missing-flutter-sdk');
+ assert.equal(classifyRenderFailure(new Error('spawn dart ENOENT')).code,'render-failed');
+});
+
 test('render gives localization recovery for explicit Flutter diagnostics',async t=>{
  const root=await setup(t);
  const {render:renderPreview}=await import('../src/index.mjs');

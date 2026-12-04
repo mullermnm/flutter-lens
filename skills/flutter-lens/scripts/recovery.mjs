@@ -5,6 +5,7 @@ export function classifyRenderFailure(error){
  ['cancelled',/Render cancelled/i,'Retry only if the caller still needs the preview.'],
  ['lock-busy',/Project render lock is busy/i,'Wait for the active render. Inspect the owner before removing a crashed-process lock.'],
  ['timeout',/Render timed out/i,'Try a smaller isolated fixture; inspect startup and pending asynchronous work.'],
+ ['missing-flutter-sdk',/flutter: spawn flutter ENOENT\b|^['"]?flutter['"]? is not recognized as an internal or external command/im,'Make the Flutter SDK available on PATH for the terminal or MCP server process. Restart the host after changing its environment and verify flutter --version in that environment.'],
  ['missing-provider',/ProviderNotFoundException|No ProviderScope found|Could not find the correct Provider|BlocProvider\.of\(\) called with a context/i,'Use an isolated buildPreview fixture with the actual provider, Riverpod scope, or BLoC and synthetic dependencies.'],
  ['missing-router',/No GoRouter found in context\b/i,'Use a buildPreview fixture with MaterialApp.router and a GoRouter configured for the screen and synthetic routes.'],
  ['missing-localizations',/No (?:Material|Widgets|Cupertino)Localizations found\b|widgets require (?:Material|Widgets|Cupertino)Localizations\b/i,'Use a buildPreview fixture with the appropriate MaterialApp or CupertinoApp. Reuse the app’s localizationsDelegates and supportedLocales for localized screens.'],
