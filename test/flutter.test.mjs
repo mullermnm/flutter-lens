@@ -41,7 +41,7 @@ test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},as
  const call=(id,name,args)=>req(id,'tools/call',{name,arguments:args});
  const client=spawnSync(process.execPath,[fileURLToPath(new URL('../bin/mcp.mjs',import.meta.url)),'--root',workspace,'--trusted-workspace'],{
   cwd:workspace,encoding:'utf8',timeout:150000,maxBuffer:30000000,
-  input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),call(2,'discover_screens',{project:'app'}),call(3,'render_screen',{project:'app',file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,imageMode:'file',outputFile:'workspace-preview.png'})].join('\n')+'\n',
+  input:[req(1,'initialize',{protocolVersion:'2025-06-18'}),call(2,'discover_screens',{project:'app'}),call(3,'render_screen',{project:'app',file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1,imageMode:'file',outputFile:'workspace-preview.png'}),call(4,'inspect_png',{project:'app',file:'workspace-preview.png'})].join('\n')+'\n',
  });
  assert.equal(client.status,0,client.stderr);
  const responses=client.stdout.trim().split('\n').map(JSON.parse);
@@ -54,6 +54,10 @@ test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},as
  const png=await readFile(path.join(workspace,metadata.workspacePath));
  assert.deepEqual(checkPng(png),{width:390,height:844});
  assert.equal(metadata.imageSha256,createHash('sha256').update(png).digest('hex'));
+ assert.equal(responses[3].result.isError,undefined,JSON.stringify(responses[3]));
+ const inspected=JSON.parse(responses[3].result.content[0].text);
+ assert.equal(inspected.sha256,metadata.imageSha256);
+
 });
 
 test('the demo CLI renders a PNG from an empty working directory',{timeout:360000},async t=>{
