@@ -157,6 +157,27 @@ test('doctor checks resolved Flutter widget-test dependencies',async t=>{
  assert.deepEqual(doctor(),{ok:true});
 });
 
+test('doctor probes a project-aware Flutter launcher from the selected package',async t=>{
+ const root=await setup(t);
+ const bin=path.join(root,'sdk-bin');
+ await mkdir(bin);
+ await mkdir(path.join(root,'.dart_tool'));
+ await writeFile(path.join(root,'.dart_tool','package_config.json'),JSON.stringify({
+  packages:[{name:'flutter'},{name:'flutter_test'}],
+ }));
+ const windows=process.platform==='win32';
+ await writeFile(path.join(bin,windows?'flutter.bat':'flutter'),
+  windows?'@echo off\r\ncd\r\n':'#!/bin/sh\npwd -P\n',{mode:0o755});
+ const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>key.toLowerCase()!=='path'));
+ env.PATH=[bin,process.env.PATH??''].join(path.delimiter);
+ const child=spawnSync(process.execPath,['bin/lens.mjs','doctor','--root',root],{
+  cwd:new URL('..',import.meta.url),encoding:'utf8',timeout:15000,env,
+ });
+ assert.equal(child.status,0,child.stderr||child.stdout);
+ const {checks}=JSON.parse(child.stdout);
+ assert.equal(checks.flutter.version,checks.project.root);
+});
+
 test('SDK font discovery and harness registration',async t=>{
  const root=await setup(t);
  const sdk=path.join(root,'fake-sdk'),pkg=path.join(sdk,'packages','flutter'),fonts=path.join(sdk,'bin','cache','artifacts','material_fonts');
