@@ -19,7 +19,7 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id }}
       VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
       # Advance only when a new GitHub prerelease is approved.
-      VERSION: 0.1.0-alpha.13
+      VERSION: 0.1.0-alpha.14
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
           tar -xOf "$PACKAGE" package/server.json | cmp - candidate/server.json
           tar -xOf "$PACKAGE" package/package.json | jq -e --arg version "$VERSION" '.name == "flutter-lens-dev" and .version == $version and .mcpName == "io.github.mullermnm/flutter-lens"'
           sha256sum "$PACKAGE"
-          gh release create "$TAG" "$PACKAGE" candidate/server.json --repo "$GITHUB_REPOSITORY" --target "$VERIFIED_SHA" --prerelease --title "Flutter Lens $VERSION" --notes "Verified developer preview with improved fixture fidelity, deterministic read-only scenario timing, opt-in file-only MCP screenshot output and font-load warnings. The release candidate rendered a 360 x 800 PNG from an empty directory. See CHANGELOG.md for changes. CI: https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID. Installation matrix covers Claude Code, Codex, Cursor and Antigravity. SwiftUI and Compose remain experimental."
+          gh release create "$TAG" "$PACKAGE" candidate/server.json --repo "$GITHUB_REPOSITORY" --target "$VERIFIED_SHA" --prerelease --title "Flutter Lens $VERSION" --notes "Verified developer preview with project-scoped SDK checks, Hooks-aware discovery, route fixture guidance and styled labels in opt-in screenshot metadata. The release candidate rendered a 360 x 800 PNG from an empty directory. See CHANGELOG.md for changes. CI: https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID. Installation matrix covers Claude Code, Codex, Cursor and Antigravity. SwiftUI and Compose remain experimental."
       - name: Record distribution status
         if: steps.gate.outputs.eligible == 'true'
         run: echo "GitHub release is public. npm and MCP publication require verified trusted publisher authorization; see docs/PUBLISHING.md."
