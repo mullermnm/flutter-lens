@@ -1,6 +1,10 @@
 # Publishing Flutter Lens
 
-## Current release — Alpha 14
+## Current release — Alpha 15
+
+[GitHub Alpha 15](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.15) is public. All twelve jobs passed in [main verification 47393065266](https://github.com/mullermnm/flutter-lens/actions/runs/47393065266), and [release run 47394291544](https://github.com/mullermnm/flutter-lens/actions/runs/47394291544) published source commit `7f971414565de31fe4d98209f4b48c278086d722`. A fresh download matched tarball SHA-256 `6d4d58a94358c9a1c565ddea6f2037f7fd0276eefbc1f7cfe5341c2fc9e2aeb7`. The archived CLI reported Alpha 15, the separate server metadata matched the package, and the archived MCP discovered the bundled dashboard widget.
+
+## Previous release — Alpha 14
 
 [GitHub Alpha 14 prerelease](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.14) is public after all twelve jobs passed in [main verification 47330991282](https://github.com/mullermnm/flutter-lens/actions/runs/47330991282). Source commit: `4ff8f0a83bf6c71cc2ea81503c06a7fa886e1098`. Verified tarball SHA-256: `0f47f487af2df769ee0f6397d764f551f368be5ff1c27ffd7383ab4fb3fe78a2`. Includes Hooks discovery, project-scoped SDK checks, GoRouter fixture guidance, and styled labels in opt-in metadata. The official registry entries remain Alpha 6.
 
