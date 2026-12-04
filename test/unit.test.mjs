@@ -16,6 +16,29 @@ async function setup(t){const root=await mkdtemp(path.join(os.tmpdir(),'lens-tes
 test('viewport defaults, limits, device lookup',()=>{assert.deepEqual(normalizeViewport({}),{width:390,height:844,pixelRatio:2});assert.throws(()=>normalizeViewport({width:1}));assert.throws(()=>normalizeViewport({device:'constructor'}));assert.throws(()=>normalizeViewport({width:1600,height:2400,pixelRatio:3}));});
 test('PNG header parsing',()=>{assert.deepEqual(checkPng(png),{width:1,height:1});assert.throws(()=>checkPng(Buffer.from('not a png')));});
 test('discovery and containment',async t=>{const root=await setup(t);assert.deepEqual(await discover(root),[{file:'lib/home.dart',widget:'HomePage',likelyScreen:true}]);await assert.rejects(resolveInside(root,'..'),/escapes/);});
+test('CLI discovery includes Flutter Hooks and Riverpod Hooks screens',async t=>{
+ const root=await setup(t);
+ await writeFile(path.join(root,'lib','hooks.dart'),[
+  "import 'package:hooks_riverpod/hooks_riverpod.dart' as hooks;",
+  "import 'package:flutter_hooks/flutter_hooks.dart';",
+  'class ProfilePage extends hooks.HookConsumerWidget { const ProfilePage(); }',
+  'class EditorScreen extends hooks.StatefulHookConsumerWidget {}',
+  'class SearchView extends HookWidget {}',
+  'class DetailView extends StatefulHookWidget {}',
+  'class Unrelated extends HookWidgetController {}',
+ ].join('\n'));
+ const child=spawnSync(process.execPath,['bin/lens.mjs','discover','--root',root],{
+  cwd:new URL('..',import.meta.url),encoding:'utf8',timeout:10000,
+ });
+ assert.equal(child.status,0,child.stderr);
+ const screens=JSON.parse(child.stdout).filter(screen=>screen.file==='lib/hooks.dart');
+ assert.deepEqual(screens.map(screen=>screen.widget),['ProfilePage','EditorScreen','SearchView','DetailView']);
+ assert.ok(screens.every(screen=>screen.likelyScreen));
+ const {planFlutter}=await import('../skills/flutter-lens/scripts/flutter-plan.mjs');
+ const plan=await planFlutter({root,file:'lib/hooks.dart',widget:'ProfilePage'});
+ assert.deepEqual(plan.dependencyHints,['riverpod']);
+ assert.equal(plan.directCandidate,false);
+});
 test('harness generation',()=>{const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:2},dark:true});assert.match(code,/preview\.HomePage\(\)/);assert.match(code,/Size\(780, 1688\)/);assert.match(code,/Brightness.dark/);assert.match(code,/boundary.toImage\(pixelRatio: 2\)/);});
 test('untrusted execution and invalid class blocked',async t=>{const root=await setup(t);await assert.rejects(render({root}),/trusted/);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage(); evil'}),/class name/);});
 test('mocked subprocess failure cleans generated test',async t=>{const root=await setup(t);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{runner:async(command,args)=>{assert.equal(command,'flutter');assert.match(await readFile(path.join(root,args.at(-1)),'utf8'),/preview.HomePage/);throw new Error('mock failure');}}),/mock failure/);assert.ok(!(await readdir(root)).includes('test'));});
