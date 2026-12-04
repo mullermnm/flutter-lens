@@ -19,6 +19,19 @@ export async function planFlutter({root='.',file,widget}){
   if(depth===0&&parens===0&&brackets===0){
    if(c==='}')break;
    if(memberStart&&!/\s/.test(c)){
+    if(c==='@'){
+     const annotation=/^@[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*/.exec(tail.slice(i));
+     if(annotation){
+      i+=annotation[0].length-1;
+      while(i+1<tail.length&&/\s/.test(tail[i+1]))i++;
+      if(tail[i+1]==='('){
+       let nesting=0;
+       do{i++;if(tail[i]==='(')nesting++;else if(tail[i]===')')nesting--;}while(nesting>0&&i+1<tail.length);
+       if(nesting!==0)break;
+      }
+      continue;
+     }
+    }
     const match=candidate.exec(tail.slice(i));
     if(match){ctor={index:i,0:match[0]};break;}
     memberStart=false;
