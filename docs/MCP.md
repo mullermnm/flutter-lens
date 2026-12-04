@@ -57,4 +57,6 @@ If a GUI host cannot find `npx` or Flutter, make the executables available in th
 
 For clients that reject large inline image responses, call `render_screen` with `imageMode: "file"` and a new workspace-relative `outputFile` (for example, `lens-file-only.png`). The result provides the saved image path, dimensions and hash without base64 data. Open the PNG with an image-capable tool; file creation alone does not verify visual quality.
 
+On versions that advertise file mode for `review_screen`, provide a project-relative reference PNG, `imageMode: "file"` and a fresh `outputFile` for the current PNG. The response includes comparison and diagnostics metadata without image attachments. Use CLI review if you need a saved diff PNG.
+
 If a step fails, report the first failure, client version, operating system, Flutter version, and release version. [Real project feedback](https://github.com/mullermnm/flutter-lens/issues/new?template=agent-feedback.yml)
