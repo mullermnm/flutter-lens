@@ -39,6 +39,20 @@ test('CLI discovery includes Flutter Hooks and Riverpod Hooks screens',async t=>
  assert.deepEqual(plan.dependencyHints,['riverpod']);
  assert.equal(plan.directCandidate,false);
 });
+test('discovery ignores candidate-looking comments and string literals',async t=>{
+ const root=await setup(t);
+ await writeFile(path.join(root,'lib','examples.dart'),[
+  '// class OldPage extends StatelessWidget {}',
+  '/* outer /* class NestedScreen extends HookWidget {} */ class RemovedPage extends StatefulWidget {} */',
+  'const example = "class DemoPage extends StatelessWidget {}";',
+  "const raw = r'class RawPage extends ConsumerWidget {};';",
+  "const multi = '''class MultiPage extends HookWidget {}",
+  "class MorePage extends StatelessWidget {}''';",
+  'class ActualPage /* inline comment */ extends StatelessWidget {}',
+ ].join('\n'));
+ const result=await discover(root);
+ assert.deepEqual(result.filter(x=>x.file==='lib/examples.dart').map(x=>x.widget),['ActualPage']);
+});
 test('harness generation',()=>{const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:2},dark:true});assert.match(code,/preview\.HomePage\(\)/);assert.match(code,/Size\(780, 1688\)/);assert.match(code,/Brightness.dark/);assert.match(code,/boundary.toImage\(pixelRatio: 2\)/);});
 test('untrusted execution and invalid class blocked',async t=>{const root=await setup(t);await assert.rejects(render({root}),/trusted/);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage(); evil'}),/class name/);});
 test('mocked subprocess failure cleans generated test',async t=>{const root=await setup(t);await assert.rejects(render({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{runner:async(command,args)=>{assert.equal(command,'flutter');assert.match(await readFile(path.join(root,args.at(-1)),'utf8'),/preview.HomePage/);throw new Error('mock failure');}}),/mock failure/);assert.ok(!(await readdir(root)).includes('test'));});
