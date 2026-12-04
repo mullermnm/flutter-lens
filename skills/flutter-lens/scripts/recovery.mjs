@@ -7,6 +7,7 @@ export function classifyRenderFailure(error){
  ['timeout',/Render timed out/i,'Try a smaller isolated fixture; inspect startup and pending asynchronous work.'],
  ['missing-provider',/ProviderNotFoundException|No ProviderScope found|Could not find the correct Provider|BlocProvider\.of\(\) called with a context/i,'Use an isolated buildPreview fixture with the actual provider, Riverpod scope, or BLoC and synthetic dependencies.'],
  ['missing-router',/No GoRouter found in context\b/i,'Use a buildPreview fixture with MaterialApp.router and a GoRouter configured for the screen and synthetic routes.'],
+ ['missing-localizations',/No (?:Material|Widgets|Cupertino)Localizations found\b|widgets require (?:Material|Widgets|Cupertino)Localizations\b/i,'Use a buildPreview fixture with the appropriate MaterialApp or CupertinoApp. Reuse the app’s localizationsDelegates and supportedLocales for localized screens.'],
  ['missing-plugin',/MissingPluginException|No implementation found for method/i,'Inject a test double or use an actual device for native plugin integration. Do not call production services.'],
  ['network-image',/NetworkImageLoadException|HTTP request failed, statusCode: 400/i,'Use local fixture images or an explicit test image provider; widget tests do not provide normal network access.'],
  ['constructor',/Required named parameter|Too few positional arguments|No named parameter/i,'Run plan and supply explicit type-correct constructorArgs, or create an isolated fixture.'],

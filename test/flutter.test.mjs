@@ -10,6 +10,18 @@ test('REAL Flutter: dashboard and fixture produce PNGs; no simulator', {timeout:
  assert.deepEqual(first.dimensions,{width:390,height:844});assert.ok(first.image.length>2000);
  const second=await render({root,trusted:true,fixture:'lib/preview.dart',device:'compact',pixelRatio:1});
  assert.deepEqual(second.dimensions,{width:360,height:800});assert.ok(second.image.length>2000);
+ const localizedFixture=path.join(root,'lib','localizations_preview.dart');
+ const fixtureInput={root,trusted:true,fixture:'lib/localizations_preview.dart',width:240,height:280,pixelRatio:1};
+ const textField="Material(child: Center(child: TextField()))";
+ await writeFile(localizedFixture,"import 'package:flutter/material.dart'; Widget buildPreview() => const Directionality(textDirection: TextDirection.ltr, child: "+textField+");");
+ await assert.rejects(render(fixtureInput),error=>{
+  assert.match(error.message,/No MaterialLocalizations found/);
+  assert.match(error.message,/recovery \[missing-localizations\]/);
+  return true;
+ });
+ await writeFile(localizedFixture,"import 'package:flutter/material.dart'; Widget buildPreview() => const MaterialApp(home: "+textField+");");
+ const localized=await render(fixtureInput);
+ assert.deepEqual(localized.dimensions,{width:240,height:280});
  if(process.env.LENS_ARTIFACT_DIR){const dir=process.env.LENS_ARTIFACT_DIR;await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'dashboard.png'),first.image);await writeFile(path.join(dir,'fixture.png'),second.image);}
 });
 
