@@ -1,11 +1,11 @@
 # Flutter Lens usage guide
 
-The commands below use the verified Alpha 11 GitHub prerelease. The npm `next` tag still serves Alpha 6.
+The commands below use the verified Alpha 12 GitHub prerelease. The npm `next` tag was last verified at Alpha 6; use the GitHub package for Alpha 12.
 
 ## Install
 
 ```sh
-npx skills add mullermnm/flutter-lens@v0.1.0-alpha.11 --skill flutter-lens --agent '*' -g -y
+npx skills add mullermnm/flutter-lens@v0.1.0-alpha.12 --skill flutter-lens --agent '*' -g -y
 ```
 
 For only four target clients, use `-a claude-code -a codex -a cursor -a antigravity` instead of the wildcard. Restart the client after installation if discovery is delayed. See [agent compatibility](../skills/flutter-lens/references/agent-compatibility.md). The upstream installer needs Node 22.20+; the renderer needs Node 20+ and Flutter SDK.
@@ -15,12 +15,12 @@ For only four target clients, use `-a claude-code -a codex -a cursor -a antigrav
 From a trusted Flutter package directory, including a member package in a Dart Pub workspace:
 
 ```sh
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens doctor
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens discover
-npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.11/flutter-lens-dev-0.1.0-alpha.11.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage --out preview.png
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.12/flutter-lens-dev-0.1.0-alpha.12.tgz flutter-lens doctor
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.12/flutter-lens-dev-0.1.0-alpha.12.tgz flutter-lens discover
+npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.12/flutter-lens-dev-0.1.0-alpha.12.tgz flutter-lens render --trusted --file lib/screens/home.dart --widget HomePage --out preview.png
 ```
 
-The commands use the exact [Alpha 11 GitHub release tarball](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.11). The examples below assume the CLI is available on PATH; otherwise prefix each with the pinned npm exec invocation above.
+The commands use the exact [Alpha 12 GitHub release tarball](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.12). The examples below assume the CLI is available on PATH; otherwise prefix each with the pinned npm exec invocation above.
 
 ### Fixtures
 
@@ -29,6 +29,8 @@ For required constructor arguments, providers, themes, routers or data models, u
 ```sh
 flutter-lens render --trusted --fixture lib/preview.dart --out preview.png
 ```
+
+For translated screens, use the [localized fixture recipe](../skills/flutter-lens/references/review-recipes.md#localized-previews) to retain your app's actual localization delegates, fonts and supported locales.
 
 ### Responsive previews
 
