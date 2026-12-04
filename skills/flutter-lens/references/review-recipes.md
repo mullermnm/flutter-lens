@@ -77,3 +77,27 @@ flutter-lens cases --trusted --cases test/locales.json --out-dir localized-revie
 ```
 
 Use locales supported by the real app; do not invent translations. Inspect each PNG for wrapping, truncation, font fallback and alignment, and check manifest.json for per-case failures. Use the app's real bundled fonts where possible. Fixture code controls the theme, direction and text scaling; do not pass direction/textScale to fixture cases. The fixture is illustrative and needs adaptation to your app, not an automatically generated locale switcher. It produces synthetic widget-test previews, not App Store-ready native screenshots. Use actual device/integration tests for system UI or platform-dependent layout. For visual regressions, compare against a baseline captured under matching locale, viewport, host, SDK and font conditions. See [Flutter internationalization](https://docs.flutter.dev/ui/internationalization).
+
+## Flutter packages inside a Dart Pub workspace
+
+If the repository root is a Dart Pub workspace rather than a Flutter package, select the actual member containing the screen. Resolve dependencies in the trusted workspace first; the member can use the shared package configuration. The CLI `--root` accepts the member directory:
+
+```sh
+flutter-lens doctor --root packages/ui_components
+flutter-lens discover --root packages/ui_components
+flutter-lens render --root packages/ui_components --trusted --file lib/dashboard.dart --widget DashboardPage --pixel-ratio 1 --out member-preview.png
+```
+
+Adapt the member, Dart file and widget names to the real project. For MCP, register the workspace root, then pass the workspace-relative member in each tool call. For example, `discover_screens` arguments are:
+
+```json
+{"project":"packages/ui_components"}
+```
+
+After explicitly trusting the workspace, a corresponding `render_screen` call on Alpha 13 or newer can use:
+
+```json
+{"project":"packages/ui_components","file":"lib/dashboard.dart","widget":"DashboardPage","pixelRatio":1,"imageMode":"file","outputFile":"member-preview.png"}
+```
+
+The file and outputFile arguments are relative to the selected member, while the returned workspacePath is relative to the configured workspace root. Open that actual PNG. Do not pass a workspace-wide trust flag for repositories you do not trust. This is a widget-test capture, not a replacement for Flutter's browser-based Widget Previewer or integration tests. An [upstream workspace resolution report](https://github.com/flutter/flutter/issues/190692) illustrates why selecting the actual member matters; it is not a Flutter Lens user report. The repository's integration suite already checks real rendering using the shared Pub workspace package configuration; the root-level MCP workflow has its own regression in the updated test suite.
