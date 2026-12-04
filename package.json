@@ -1,6 +1,6 @@
 {
   "name": "flutter-lens-dev",
-  "version": "0.1.0-alpha.15",
+  "version": "0.1.0-alpha.16",
   "description": "Give AI coding agents eyes for Flutter UI: local headless screenshot renderer, skill and MCP.",
   "type": "module",
   "license": "MIT",
