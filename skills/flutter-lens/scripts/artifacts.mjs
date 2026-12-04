@@ -4,15 +4,20 @@ import os from 'node:os';
 import {devices,within} from './core.mjs';
 import {render} from './index.mjs';
 
+export async function assertVacantOutput(output,option,message){
+ try{await lstat(output);}
+ catch(error){if(error.code==='ENOENT')return;throw error;}
+ throw Object.assign(new Error('EEXIST: '+option+' already exists. '+message),{code:'EEXIST'});
+}
+
 export async function workspaceOutput(root,relative){
  if(typeof relative!=='string'||!relative||path.isAbsolute(relative)||/^[A-Za-z]:/.test(relative)||relative.includes('\\')||!relative.endsWith('.png')||relative.split('/').some(p=>!p||p==='.'||p==='..'||p.includes(':')))throw new Error('Use a forward-slash workspace-relative .png outputFile with an existing parent directory.');
  root=await realpath(root);
  const parent=await realpath(path.resolve(root,path.dirname(relative)));
  if(!within(root,parent)||!(await stat(parent)).isDirectory())throw new Error('Output path escapes project root or parent is not a directory.');
  const output=path.join(parent,path.basename(relative));
- try{await lstat(output);}
- catch(error){if(error.code==='ENOENT')return output;throw error;}
- throw Object.assign(new Error('EEXIST: outputFile already exists. Choose a new workspace-relative PNG path.'),{code:'EEXIST'});
+ await assertVacantOutput(output,'outputFile','Choose a new workspace-relative PNG path.');
+ return output;
 }
 export async function saveWorkspacePng(root,relative,image){
  const output=await workspaceOutput(root,relative);
