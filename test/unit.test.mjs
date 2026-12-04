@@ -253,6 +253,10 @@ test('Flutter planning ignores constructor calls in methods and later classes',a
  const implicit=await planFlutter({root,file,widget:'HomePage'});
  assert.equal(implicit.constructorSignature,null);
  assert.equal(implicit.directCandidate,false);
+ await writeFile(path.join(root,file),'class HomePage extends StatelessWidget { @visibleForTesting const HomePage({super.key}); }');
+ assert.equal((await planFlutter({root,file,widget:'HomePage'})).directCandidate,true);
+ await writeFile(path.join(root,file),'class HomePage extends StatelessWidget { @Deprecated("old") const HomePage({required this.title}); final String title; }');
+ assert.deepEqual((await planFlutter({root,file,widget:'HomePage'})).requiredNamed,['title']);
 });
 test('diagnostic harness includes bounded actual render tree and semantics traversal',()=>{
  const code=harness({importUri:'package:sample/home.dart',widget:'HomePage',viewport:{width:390,height:844,pixelRatio:1},diagnosticsOutput:'/tmp/diagnostics.json'});
