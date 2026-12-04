@@ -405,6 +405,24 @@ test('CLI rejects unusable screenshot destinations before starting a preview',as
  assert.deepEqual(await readdir(path.join(root,'review-result')),[]);
 });
 
+test('file-only reference review can skip diff encoding and keep its metrics',async t=>{
+ const root=await setup(t);
+ await writeFile(path.join(root,'reference.png'),solid(2,2));
+ const actual=encodeRgba(2,2,Buffer.from([0,0,0,255,...Array(12).fill(255)]));
+ const {review}=await import('../skills/flutter-lens/scripts/review.mjs');
+ const input={root,trusted:true,reference:'reference.png'};
+ const renderer=async()=>({image:actual,diagnostics:{fixture:true}});
+ const inline=await review(input,{renderer});
+ const fileOnly=await review(input,{renderer,includeDiff:false});
+ assert.equal(inline.comparison.changedPixels,1);
+ assert.ok(Buffer.isBuffer(inline.diff));
+ assert.equal(fileOnly.diff,undefined);
+ assert.deepEqual(fileOnly.comparison,inline.comparison);
+ assert.deepEqual(fileOnly.image,actual);
+ assert.deepEqual(fileOnly.metadata,inline.metadata);
+ assert.match(fileOnly.note,/Inspect both PNGs\.$/);
+});
+
 test('Flutter planning identifies safe direct candidates and fixture requirements',async t=>{
  const root=await setup(t);const {planFlutter}=await import('../skills/flutter-lens/scripts/flutter-plan.mjs');
  await writeFile(path.join(root,'lib','home.dart'),'class HomePage extends StatelessWidget { const HomePage({super.key}); }');
