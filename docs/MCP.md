@@ -60,3 +60,5 @@ For clients that reject large inline image responses, call `render_screen` with 
 On versions that advertise file mode for `review_screen`, provide a project-relative reference PNG, `imageMode: "file"` and a fresh `outputFile` for the current PNG. The response includes comparison and diagnostics metadata without image attachments. Use CLI review if you need a saved diff PNG.
 
 If a step fails, report the first failure, client version, operating system, Flutter version, and release version. [Real project feedback](https://github.com/mullermnm/flutter-lens/issues/new?template=agent-feedback.yml)
+
+To compare two saved workspace PNGs in MCP, use `compare_screens`. Add `includeDiff: false` when you only need pixel-change metrics. The default includes the highlighted diff PNG.

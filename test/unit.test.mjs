@@ -325,6 +325,31 @@ test('CLI and MCP expose actual comparison and path containment',async t=>{
  assert.equal(child.status,0,child.stderr);const lines=child.stdout.trim().split('\n').map(JSON.parse);assert.equal(JSON.parse(lines[1].result.content[0].text).changedPixels,1);assert.equal(lines[1].result.content[1].type,'image');assert.equal(lines[2].result.isError,true);
 });
 
+test('MCP can compare existing screenshots without returning a diff image',async t=>{
+ const root=await setup(t);
+ await writeFile(path.join(root,'before.png'),solid(2,2));
+ await writeFile(path.join(root,'after.png'),encodeRgba(2,2,Buffer.from([0,0,0,255,0,0,0,255,0,0,0,255,0,0,0,255])));
+ const args={before:'before.png',after:'after.png',threshold:8};
+ const rpc=(id,method,params={})=>({jsonrpc:'2.0',id,method,params});
+ const compare=(id,overrides)=>rpc(id,'tools/call',{name:'compare_screens',arguments:{...args,...overrides}});
+ const messages=[rpc(1,'initialize'),rpc(2,'tools/list'),compare(3,{}),
+  compare(4,{includeDiff:false}),compare(5,{includeDiff:'false'}),
+  compare(6,{includeDiff:false,before:path.join(root,'before.png')})];
+ const child=spawnSync(process.execPath,['bin/mcp.mjs','--root',root],{
+  cwd:new URL('..',import.meta.url),input:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',
+  encoding:'utf8',timeout:10000,
+ });
+ assert.equal(child.status,0,child.stderr);
+ const [,schema,inline,metrics,invalid,outside]=child.stdout.trim().split('\n').map(JSON.parse);
+ assert.equal(metrics.result.isError,undefined,JSON.stringify(metrics.result));
+ assert.equal(schema.result.tools.find(tool=>tool.name==='compare_screens').inputSchema.properties.includeDiff.type,'boolean');
+ assert.equal(JSON.parse(inline.result.content[0].text).changedPixels,4);
+ assert.equal(inline.result.content[1].type,'image');
+ assert.deepEqual(metrics.result.content,[inline.result.content[0]]);
+ assert.match(invalid.result.content[0].text,/includeDiff must be a boolean/);
+ assert.equal(outside.result.isError,true);
+});
+
 test('fixture theme and environment are not silently overridden or misreported',async t=>{
  const root=await setup(t);
  const file='lib/fixture.dart';
