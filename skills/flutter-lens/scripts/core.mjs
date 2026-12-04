@@ -41,7 +41,7 @@ export async function flutterPackageConfig(root){
         const member=config.packages.find(pkg=>pkg?.name===name);
         if(typeof member?.rootUri!=='string')continue;
         const memberPath=fileURLToPath(new URL(member.rootUri,pathToFileURL(config.file)));
-        if(await realpath(memberPath)===root)return config;
+        if(await realpath(memberPath)===root)return {...config,workspaceRoot:directory};
       }catch(error){if(error.code!=='ENOENT')throw error;}
     }
   }

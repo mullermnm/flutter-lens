@@ -1,6 +1,6 @@
 import {readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {resolveInside} from './core.mjs';
+import {flutterPackageConfig,resolveInside} from './core.mjs';
 const MAX_BYTES=8*1024*1024;
 export async function fingerprintFiles(root,files){
  const output=Object.create(null);
@@ -18,4 +18,11 @@ export async function fingerprintFiles(root,files){
 export function sameFingerprints(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 export function renderInputFiles(input){
  return ['pubspec.yaml','pubspec.lock','.dart_tool/package_config.json',input.fixture??input.file,input.fontFile,input.scenario].filter(x=>typeof x==='string'&&x.length>0);
+}
+
+export async function fingerprintWorkspacePackageConfig(root){
+ const config=await flutterPackageConfig(root).catch(()=>undefined);
+ if(!config?.workspaceRoot)return undefined;
+ const configPath='.dart_tool/package_config.json';
+ return (await fingerprintFiles(config.workspaceRoot,[configPath]))[configPath];
 }

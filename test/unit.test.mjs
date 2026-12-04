@@ -219,6 +219,34 @@ test('workspace members use shared package resolution and SDK fonts',async t=>{
  await assert.rejects(flutterPackageConfig(root),/No package configuration/);
 });
 
+test('preview reports changes to shared Pub workspace resolution',async t=>{
+ const workspace=await setup(t);
+ const app=path.join(workspace,'packages','app');
+ await mkdir(path.join(app,'lib'),{recursive:true});
+ await mkdir(path.join(workspace,'.dart_tool'));
+ await writeFile(path.join(workspace,'pubspec.yaml'),'name: sample\nworkspace:\n  - packages/app\n');
+ await writeFile(path.join(app,'pubspec.yaml'),'name: app\nresolution: workspace\n');
+ await writeFile(path.join(app,'lib','home.dart'),'class HomePage extends StatelessWidget {}');
+ const configPath=path.join(workspace,'.dart_tool','package_config.json');
+ const packageConfig={packages:[{name:'app',rootUri:'../packages/app/'}]};
+ await writeFile(configPath,JSON.stringify(packageConfig));
+ const input={root:app,trusted:true,file:'lib/home.dart',widget:'HomePage',width:100,height:100,pixelRatio:1};
+ const preview=(change=async()=>{})=>render(input,{runner:async(_command,args)=>{
+  await change();
+  await writeFile(path.join(app,path.dirname(args.at(-1)),'capture.png'),solid(100,100));
+ }});
+
+ const changed=await preview(()=>writeFile(configPath,JSON.stringify(packageConfig,null,2)));
+ assert.equal(changed.provenance.inputChangedDuringRender,true);
+ assert.match(changed.warnings[0],/Selected inputs changed/);
+ const stable=await preview();
+ assert.equal(stable.provenance.inputChangedDuringRender,false);
+ assert.equal(stable.provenance.workspacePackageConfig.status,'hashed');
+ assert.equal(changed.provenance.workspacePackageConfig.sha256,stable.provenance.workspacePackageConfig.sha256);
+ const removed=await preview(()=>rm(configPath));
+ assert.equal(removed.provenance.inputChangedDuringRender,true);
+});
+
 test('canonical project paths work through directory aliases',async t=>{
  const root=await setup(t);const {symlink}=await import('node:fs/promises');
  const container=await mkdtemp(path.join(os.tmpdir(),'lens-alias-'));t.after(()=>rm(container,{recursive:true,force:true}));

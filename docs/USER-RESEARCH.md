@@ -79,6 +79,12 @@ The existing [Dart AI #356 report](https://github.com/dart-lang/ai/issues/356) d
 
 The generated Lens element snapshot walked all children, so a laid-out hidden branch could look like a visible element. Acceptance: the real interaction fixture keeps its visible styled text and button key but omits the deliberately offstage label and key. The snapshot still uses render bounds and does not infer occlusion or replace native accessibility testing.
 
+## December 4, 2026 — shared dependency resolution during a preview
+
+Two independent upstream threads report tools looking in the wrong place for Pub workspace dependencies. In [Dart Pub #4699](https://github.com/dart-lang/pub/issues/4699), opened October 30, 2025, running one of six workspace apps repeatedly resolved dependencies even after pub get. Another user in that thread reported script failures. Flutter corrected its package-config lookup in [flutter/flutter#186740](https://github.com/flutter/flutter/pull/186740). In [Flutter #190692](https://github.com/flutter/flutter/issues/190692), opened August 7, 2026, the Widget Previewer failed to resolve a workspace member from the root. The reporter could start it from the member or add redundant path dependencies. These are firsthand upstream reports about lookup, separate from the Lens reproduction.
+
+Lens could already render a resolved member, but a fixture that rewrote the shared package configuration during capture returned `inputChangedDuringRender: false`. Acceptance: report the shared configuration fingerprint without an absolute path, flag its rewrite or removal, and keep an unchanged workspace render stable. Before this fix, avoid changing dependency resolution during capture and rerender if pub get ran concurrently. The check covers selected inputs. Marionette attaches to a running app and device-based agents exercise platform behavior when the preview depends on native services.
+
 ## December 4, 2026 — Fail before an avoidable screenshot run
 
 An [October 24, 2026 firsthand Cursor report](https://forum.cursor.com/t/page-capturescreenshot-hangs-for-minutes-while-other-browser-tools-still-work/175979) describes retrying screenshots while other browser tools still worked. This is one report about feedback-loop delays in a different product. Its workaround was to use the other working inspection tools or abort the stalled capture. It is neither a Flutter Lens report nor the same defect.

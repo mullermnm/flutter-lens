@@ -31,6 +31,8 @@ test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},as
  const result=await render({root,trusted:true,file:'lib/dashboard.dart',widget:'DashboardPage',pixelRatio:1});
  assert.deepEqual(result.dimensions,{width:390,height:844});
  assert.ok(result.image.length>2000);
+ assert.match(result.provenance.workspacePackageConfig.sha256,/^[a-f0-9]{64}$/);
+ assert.equal(result.provenance.inputChangedDuringRender,false);
  // An agent often starts at the monorepo root, not the Flutter package.
  const {spawnSync}=await import('node:child_process');
  const {createHash}=await import('node:crypto');
