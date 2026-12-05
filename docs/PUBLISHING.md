@@ -1,6 +1,10 @@
 # Publishing Flutter Lens
 
-## Current release — Alpha 15
+## Current release — Alpha 16
+
+[Alpha 16](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.16) is public from `faf531972027f17b6a37ee73d506fa5d3b48433f`. All 12 [main verification jobs](https://github.com/mullermnm/flutter-lens/actions/runs/47433116236) passed. The downloaded tarball SHA-256 is `e61cfd91f27425cce9f6295ac55683722a3ce0ff26bdbd73eb40c6f16442b663`. Its MCP server initialized at Alpha 16 and advertised metrics-only comparison. [Publication workflow](https://github.com/mullermnm/flutter-lens/actions/runs/47434772057)
+
+## Previous release — Alpha 15
 
 [GitHub Alpha 15](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.15) is public. All twelve jobs passed in [main verification 47393065266](https://github.com/mullermnm/flutter-lens/actions/runs/47393065266), and [release run 47394291544](https://github.com/mullermnm/flutter-lens/actions/runs/47394291544) published source commit `7f971414565de31fe4d98209f4b48c278086d722`. A fresh download matched tarball SHA-256 `6d4d58a94358c9a1c565ddea6f2037f7fd0276eefbc1f7cfe5341c2fc9e2aeb7`. The archived CLI reported Alpha 15, the separate server metadata matched the package, and the archived MCP discovered the bundled dashboard widget.
 

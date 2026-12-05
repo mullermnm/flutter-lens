@@ -5,7 +5,7 @@ Flutter Lens runs as a local stdio MCP process. Use a machine with Node.js 20+, 
 ## Codex or Claude Code
 
 ```sh
-codex mcp add flutter-lens -- npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.15/flutter-lens-dev-0.1.0-alpha.15.tgz flutter-lens-mcp --root "/absolute/path/to/flutter-project"
+codex mcp add flutter-lens -- npx --yes --package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.16/flutter-lens-dev-0.1.0-alpha.16.tgz flutter-lens-mcp --root "/absolute/path/to/flutter-project"
 ```
 
 Run `codex mcp get flutter-lens` to inspect the configuration, then open a Codex session and confirm the server appears. In Claude Code, replace `codex` with `claude` in the registration command and run `/mcp` inside a session.
@@ -15,7 +15,7 @@ If Codex times out on the first package download or a cold widget test, adjust t
 ```toml
 [mcp_servers.flutter-lens]
 command = "npx"
-args = ["--yes", "--package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.15/flutter-lens-dev-0.1.0-alpha.15.tgz", "flutter-lens-mcp", "--root", "/absolute/path/to/flutter-project"]
+args = ["--yes", "--package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.16/flutter-lens-dev-0.1.0-alpha.16.tgz", "flutter-lens-mcp", "--root", "/absolute/path/to/flutter-project"]
 startup_timeout_sec = 60
 tool_timeout_sec = 150
 ```
@@ -33,7 +33,7 @@ For Cursor, add the entry in `.cursor/mcp.json` for the project. For Claude Desk
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.15/flutter-lens-dev-0.1.0-alpha.15.tgz",
+        "--package=https://github.com/mullermnm/flutter-lens/releases/download/v0.1.0-alpha.16/flutter-lens-dev-0.1.0-alpha.16.tgz",
         "flutter-lens-mcp",
         "--root",
         "/absolute/path/to/flutter-project"
@@ -45,7 +45,7 @@ For Cursor, add the entry in `.cursor/mcp.json` for the project. For Claude Desk
 
 In VS Code, put the entry in `.vscode/mcp.json`, use `servers` as the top-level key, and set `"type": "stdio"` on the `flutter-lens` entry. Start the server with **MCP: List Servers**.
 
-If a GUI host cannot find `npx` or Flutter, make the executables available in that host's environment. You can also extract the release and configure an absolute path to `node` as the command, followed by an absolute path to `package/bin/mcp.mjs` and the `--root` arguments. [Pinned GitHub release](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.15)
+If a GUI host cannot find `npx` or Flutter, make the executables available in that host's environment. You can also extract the release and configure an absolute path to `node` as the command, followed by an absolute path to `package/bin/mcp.mjs` and the `--root` arguments. [Pinned GitHub release](https://github.com/mullermnm/flutter-lens/releases/tag/v0.1.0-alpha.16)
 
 [Cursor configuration](https://cursor.com/docs/mcp) · [Claude Desktop configuration paths](https://py.sdk.modelcontextprotocol.io/get-started/real-host/) · [VS Code MCP configuration](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 
