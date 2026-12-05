@@ -629,6 +629,23 @@ test('render gives localization recovery for explicit Flutter diagnostics',async
  assert.equal(classifyRenderFailure(new Error('Null check operator used on a null value')).code,'render-failed');
 });
 
+test('render recovery distinguishes missing preview assets from missing fonts',async t=>{
+ const root=await setup(t);
+ const {render:renderPreview}=await import('../src/index.mjs');
+ const failure=new Error('Unable to load asset: "packages/design_system/assets/logo.png".');
+ await assert.rejects(renderPreview({root,trusted:true,file:'lib/home.dart',widget:'HomePage'},{
+  runner:async()=>{throw failure;},
+ }),error=>{
+  assert.equal(error.cause,failure);
+  assert.match(error.message,/packages\/design_system\/assets\/logo\.png/);
+  assert.match(error.message,/recovery \[missing-asset\]/);
+  assert.match(error.message,/pubspec\.yaml/);
+  return true;
+ });
+ const {classifyRenderFailure}=await import('../skills/flutter-lens/scripts/recovery.mjs');
+ assert.equal(classifyRenderFailure(new Error('Unable to load asset: "fonts/brand.ttf".')).code,'font');
+});
+
 test('render advises a router fixture when a GoRouter screen lacks route context',async t=>{
  const root=await setup(t);
  const {render:renderPreview}=await import('../src/index.mjs');
