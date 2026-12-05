@@ -72,6 +72,28 @@ test('real Flutter renders a member of a Dart pub workspace',{timeout:360000},as
 
 });
 
+test('real Flutter keeps safe area logical at fractional pixel ratio',{timeout:360000},async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'lens-viewport-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ await cp(fileURLToPath(new URL('../examples/basic',import.meta.url)),root,{recursive:true});
+ await run('flutter',['pub','get'],{cwd:root});
+ await writeFile(path.join(root,'lib','viewport_preview.dart'),[
+  "import 'package:flutter/material.dart';",
+  'Widget buildPreview() => MaterialApp(home: Builder(builder: (context) {',
+  '  final padding = MediaQuery.paddingOf(context);',
+  "  return SafeArea(child: Align(alignment: Alignment.topLeft, child: Text(padding.toString(), key: const ValueKey('safe-label'))));",
+  '}));',
+ ].join('\n'));
+ const result=await render({root,trusted:true,fixture:'lib/viewport_preview.dart',width:240,height:280,pixelRatio:1.5,safeArea:[8,24,4,12],elements:true,includeText:true});
+ assert.deepEqual(result.dimensions,{width:360,height:420});
+ const {parsePng}=await import('../skills/flutter-lens/scripts/png.mjs');
+ const decoded=parsePng(result.image,{decode:true});
+ assert.equal(decoded.pixels.length,360*420*4);
+ const label=result.elements.elements.find(element=>element.key==='safe-label');
+ assert.ok(label?.text?.includes('8.0, 24.0, 4.0, 12.0'));
+ assert.deepEqual([label.bounds.x,label.bounds.y],[8,24]);
+});
+
 test('the demo CLI renders a PNG from an empty working directory',{timeout:360000},async t=>{
  const directory=await mkdtemp(path.join(os.tmpdir(),'lens-demo-caller-'));
  t.after(()=>rm(directory,{recursive:true,force:true}));
