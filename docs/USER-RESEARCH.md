@@ -123,6 +123,12 @@ A [firsthand report on Stack Overflow](https://stackoverflow.com/questions/69862
 
 Feeding the documented Flutter error into the Lens preview runner reproduced generic recovery. Acceptance: preserve the original error and point to the app wrapper, delegates and locales only for an explicit localization diagnostic. Keep unrelated null assertions generic. The Flutter regression pairs a TextField outside its app wrapper with a successful wrapped capture. Run full locale and native input checks in the actual application when the widget fixture cannot represent them.
 
+## December 4, 2026 — first-render recovery for bundled assets
+
+[Flutter #111285](https://github.com/flutter/flutter/issues/111285), opened September 9, 2022, is a firsthand report about assets loading in an app while a widget test could not resolve them. Flutter closed that historical regression as fixed. [Flutter's asset guide](https://docs.flutter.dev/ui/assets/assets-and-images) documents declaring local and package assets through pubspec.yaml. The guide is technical documentation. This is one verified external report, with no Lens usage implied.
+
+Lens reproduced the separate diagnostic gap by returning Flutter's missing asset error for a package PNG through its preview runner. Acceptance: retain the exact key and original error and identify the selected project's or owning package's asset declaration. Keep the existing font-specific recovery. A test fixture can substitute a declared synthetic asset, while a full running-app check covers native and runtime resource handling.
+
 ## December 5, 2026 — missing Flutter executable on the first MCP render
 
 Two firsthand agent-host reports show that a terminal invocation can work while a host fails to spawn or resolve its tool. [Claude Code #58510](https://github.com/anthropics/claude-code/issues/58510), May 12, 2026, reports a Windows npx command-shim failure and discusses explicit shim resolution. A [Cursor report](https://forum.cursor.com/t/firebase-mcp-plugin-fails-to-start-on-macos-with-enoent-resources-lib/165144), July 8, 2026, reports an npm prefix failure and suggests configuring the absolute system npx path or an explicit prefix. These reports describe other tools and different causes.

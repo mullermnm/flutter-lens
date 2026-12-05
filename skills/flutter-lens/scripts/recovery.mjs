@@ -14,7 +14,8 @@ export function classifyRenderFailure(error){
  ['constructor',/Required named parameter|Too few positional arguments|No named parameter/i,'Run plan and supply explicit type-correct constructorArgs, or create an isolated fixture.'],
  ['dependency',/Couldn.t resolve the package|Error: Not found: .package:|package_config\.json.*(?:not found|No such file)/i,'Run doctor and flutter pub get in the trusted project; verify the selected package.'],
  ['layout-overflow',/A RenderFlex overflowed|overflowed by .* pixels/i,'Inspect the failing layout in a smaller fixture; use flexible constraints or scrolling, then render again.'],
- ['font',/Unable to load asset.*(?:ttf|otf)|font family.*not found/i,'Check declared font assets and use an explicit local font override if needed.']
+ ['font',/Unable to load asset.*(?:ttf|otf)|font family.*not found/i,'Check declared font assets and use an explicit local font override if needed.'],
+ ['missing-asset',/Unable to load asset:/i,'Verify the exact asset key and file in the selected Flutter project, including its pubspec.yaml assets. For a package asset, check the owning package’s declaration and package name. Use synthetic local assets for the preview fixture.']
  ];
  for(const [code,pattern,advice] of rules)if(pattern.test(message))return {code,advice,confidence:'heuristic'};
  return {code:'render-failed',advice:'Inspect the original Flutter test error and isolate the widget with an explicit preview fixture.',confidence:'fallback'};
