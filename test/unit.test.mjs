@@ -8,13 +8,22 @@ import {promisify} from 'node:util';
 import {normalizeViewport,checkPng,discover,resolveInside,projectRoot,flutterPackageConfig,rendererVersion} from '../src/core.mjs';
 import {render,harness,sdkMaterialFonts} from '../src/flutter.mjs';
 import {adapterFor} from '../src/index.mjs';
-import {encodeRgba,parsePng,comparePng,inspectPng} from '../skills/flutter-lens/scripts/png.mjs';
+import {encodeRgba,parsePng,comparePng,inspectPng,pngChunk} from '../skills/flutter-lens/scripts/png.mjs';
 import {renderDemo} from '../skills/flutter-lens/scripts/demo.mjs';
 const solid=(w,h,color=255)=>encodeRgba(w,h,Buffer.alloc(w*h*4,color));
 const png=solid(1,1);
 async function setup(t){const root=await mkdtemp(path.join(os.tmpdir(),'lens-test-'));t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(path.join(root,'lib'));await writeFile(path.join(root,'pubspec.yaml'),'name: sample\n');await writeFile(path.join(root,'lib','home.dart'),'class HomePage extends StatelessWidget {}');return root;}
 test('viewport defaults, limits, device lookup',()=>{assert.deepEqual(normalizeViewport({}),{width:390,height:844,pixelRatio:2});assert.throws(()=>normalizeViewport({width:1}));assert.throws(()=>normalizeViewport({device:'constructor'}));assert.throws(()=>normalizeViewport({width:1600,height:2400,pixelRatio:3}));});
 test('PNG header parsing',()=>{assert.deepEqual(checkPng(png),{width:1,height:1});assert.throws(()=>checkPng(Buffer.from('not a png')));});
+test('PNG transparency chunks are rejected for alpha images and malformed placement',()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const chunks=[];let pos=8;
+ while(pos<png.length){const length=png.readUInt32BE(pos);const end=pos+12+length;chunks.push(png.subarray(pos,end));pos=end;}
+ const [ihdr,idat,iend]=chunks;
+ const inject=(...extra)=>Buffer.concat([signature,ihdr,...extra,idat,iend]);
+ assert.throws(()=>parsePng(inject(pngChunk('tRNS',Buffer.from([0,0])))),/not allowed for alpha/);
+ assert.throws(()=>parsePng(inject(pngChunk('tRNS',Buffer.from([0,0])),pngChunk('tRNS',Buffer.from([0,0])))),/not allowed for alpha/);
+});
 test('discovery and containment',async t=>{const root=await setup(t);assert.deepEqual(await discover(root),[{file:'lib/home.dart',widget:'HomePage',likelyScreen:true}]);await assert.rejects(resolveInside(root,'..'),/escapes/);});
 test('CLI discovery includes Flutter Hooks and Riverpod Hooks screens',async t=>{
  const root=await setup(t);

@@ -20,7 +20,7 @@ function passes(width,height,bits,interlace){
 }
 export function parsePng(buffer,{decode=false}={}){
  if(!Buffer.isBuffer(buffer)||buffer.length<45||buffer.length>MAX_FILE||!buffer.subarray(0,8).equals(signature))invalid('signature or file size');
- let pos=8,header,ended=false,seenData=false,dataEnded=false,palette=false,transparency=false,animated=false;const data=[];let count=0;
+ let pos=8,header,ended=false,seenData=false,dataEnded=false,palette=false,paletteEntries=0,transparency=false,animated=false;const data=[];let count=0;
  while(pos<buffer.length){
   if(++count>20000||pos+12>buffer.length)invalid('chunk bounds');
   const len=buffer.readUInt32BE(pos),type=buffer.toString('ascii',pos+4,pos+8),end=pos+12+len;
@@ -35,8 +35,14 @@ export function parsePng(buffer,{decode=false}={}){
    header={width,height,depth,colorType,interlace};
   }else if(type==='PLTE'){
    if(palette||seenData||!len||len%3||len>768||[0,4].includes(header.colorType)||(header.colorType===3&&len/3>2**header.depth))invalid('palette');
-   palette=true;
-  }else if(type==='tRNS'){transparency=true;
+   palette=true;paletteEntries=len/3;
+  }else if(type==='tRNS'){
+   if(transparency||seenData)invalid('duplicate or misplaced transparency');
+   if(header.colorType===0&&len!==2)invalid('grayscale transparency length');
+   if(header.colorType===2&&len!==6)invalid('truecolor transparency length');
+   if(header.colorType===3&&(!palette||len<1||len>paletteEntries))invalid('palette transparency length or ordering');
+   if(header.colorType===4||header.colorType===6)invalid('transparency chunk not allowed for alpha color types');
+   transparency=true;
   }else if(type==='acTL'){animated=true;
   }else if(type==='IDAT'){
    if(dataEnded||(header.colorType===3&&!palette))invalid('IDAT ordering or missing palette');
